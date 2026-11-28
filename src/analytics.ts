@@ -1,5 +1,5 @@
 /**
- * Product analytics (Google Analytics 4 via gtag.js, loaded in public/index.html).
+ * Product analytics (Google Analytics 4 via gtag.js, loaded by analytics-bootstrap.ts).
  *
  * Privacy rule (spec PR-2): menus live inside links, answers included, so nothing
  * typed by a person is ever sent: no titles, group or item text, notes, names, link

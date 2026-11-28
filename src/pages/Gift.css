@@ -1,0 +1,17 @@
+.gift-page {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+.gift-page h1 {
+  color: var(--c-yellow);
+  text-shadow: 3px 3px 0 var(--c-plum);
+}
+
+.gift-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}

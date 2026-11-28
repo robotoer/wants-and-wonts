@@ -50,6 +50,7 @@ export const fakeSync = (
     deleteSyncedMenus: async () => {},
     deleteSyncedData: async () => {},
     checkout: async () => "https://checkout.stripe.test/session",
+    redeemGift: async () => {},
     manageSubscription: async () => "https://billing.stripe.test/session",
     refreshAccount: async () => (state.kind === "on" ? state.account : null),
     syncNow: () => {},

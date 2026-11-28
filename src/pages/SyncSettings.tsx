@@ -695,6 +695,7 @@ const SyncOn = ({
 }) => {
   const sync = useSync();
   const { account } = state;
+  const giftedLifetime = account?.status === "lifetime" && account.plan === null;
   const notices = noticesToShow(state);
   const replaced = state.notices.includes("code_replaced");
   // restore() while sync is on switches this device to the typed code and keeps its menus (SY-13).
@@ -761,7 +762,7 @@ const SyncOn = ({
         <AddDevice />
       </section>
 
-      {account && account.status !== "none" && (
+      {account && account.status !== "none" && !giftedLifetime && (
         <section className="sync-section" aria-labelledby="sync-subscription">
           <h2 id="sync-subscription">Subscription</h2>
           <ManageSubscription />

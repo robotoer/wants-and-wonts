@@ -49,6 +49,8 @@ export const ERROR_TEXT: Record<SyncErrorReason, string> = {
   rate_limited: "That's a lot of tries in a short time. Wait a minute, then try again.",
   not_supporter: "That needs supporter status.",
   already_supporter: "This sync code already has supporter status.",
+  gift_unavailable: "This gift link is unavailable. Ask the sender for a new link.",
+  gift_account_ineligible: "This Sync account has a billing history. Ask the sender for help applying your gift.",
   pairing_used: "This link has already been used.",
   pairing_expired: "This link has expired. A link works for 10 minutes.",
   pairing_not_found: "This link doesn't work any more. It may have expired or been used.",

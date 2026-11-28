@@ -1,6 +1,6 @@
 # Analytics
 
-The app reports to Google Analytics 4 (property `G-JGP1J62LL4`, loaded in `public/index.html`). This page lists what's sent, and the one-time setup in GA that turns it into useful reports.
+The app reports to Google Analytics 4 (property `G-JGP1J62LL4`, loaded by [`src/analytics-bootstrap.ts`](../src/analytics-bootstrap.ts)). This page lists what's sent, and the one-time setup in GA that turns it into useful reports.
 
 ## What's sent, and what never is
 
@@ -8,6 +8,8 @@ Menus live inside their links, answers included, so the app never sends:
 - the address bar (only the path, like `/menu`);
 - anything a person typed: titles, groups, items, notes, names, search text;
 - error messages or stacks (they can quote menu text): only a fixed error name.
+
+Supporter gift tokens are removed from the address before analytics starts. The gift page skips the external Google tag. The gift token stays in memory and travels only in the signed claim request to the app’s own server.
 
 Events carry only fixed values: template ids, link kinds, filter ids, counts and true/false. The types in [`src/analytics.ts`](../src/analytics.ts) enforce this, and [`e2e/analytics.spec.ts`](../e2e/analytics.spec.ts) drives the app with marker text and checks that none of it reaches GA (spec rule PR-2).
 

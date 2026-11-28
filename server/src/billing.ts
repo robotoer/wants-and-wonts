@@ -1,6 +1,6 @@
 /**
- * Supporter payments (SY-60…SY-65): Checkout, the Customer Portal, and the
- * webhook that is the only source of supporter status.
+ * Supporter payments (SY-60…SY-65): Checkout, the Customer Portal, and
+ * verified webhooks for billing-related status changes.
  */
 
 import { LIFETIME_PLAN, getAccount, type AccountRow, type Status } from "./accounts";

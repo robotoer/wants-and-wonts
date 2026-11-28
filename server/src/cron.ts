@@ -58,6 +58,8 @@ export const runDailyPurge = async (env: Env, nowMs = Date.now()) => {
     env.DB.prepare(
       "DELETE FROM coach_usage WHERE (key NOT LIKE 'm:%' AND day < ?1) OR (key LIKE 'm:%' AND day < ?2)"
     ).bind(new Date(nowMs - DAY_MS).toISOString().slice(0, 10), new Date(nowMs).toISOString().slice(0, 7)),
+    // Once a gift expires the digest and its retry record are both unnecessary.
+    env.DB.prepare("DELETE FROM supporter_gifts WHERE expires_at <= ?").bind(nowMs),
   ]);
   const changes = (i: number) => results[i]?.meta.changes ?? 0;
   const counts = {
@@ -71,6 +73,7 @@ export const runDailyPurge = async (env: Env, nowMs = Date.now()) => {
     pairings: changes(12),
     events: changes(13),
     coachCounters: changes(14),
+    supporterGifts: changes(15),
   };
   log({ route: "cron daily", status: 200, code: "purged", ...counts });
   return counts;

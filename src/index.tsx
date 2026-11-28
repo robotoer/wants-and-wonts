@@ -1,8 +1,14 @@
 import { startApp } from "./start";
+import { startAnalytics } from "./analytics-bootstrap";
 import { captureImportFragment } from "./handoff/receive";
+import { captureGiftFragment } from "./sync/gift-link";
 
-// HO-5: menus arriving from the old address are in /import's URL fragment. Take
-// them out of the address bar before anything else runs.
+// Take private import and gift fragments out of the address bar before the
+// app or analytics starts. A reopened gift can be a same-document navigation.
 captureImportFragment();
+captureGiftFragment();
+window.addEventListener("popstate", () => captureGiftFragment());
+window.addEventListener("hashchange", () => captureGiftFragment());
 
+startAnalytics();
 startApp();

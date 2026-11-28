@@ -2,7 +2,7 @@
 
 **Status: approved 25 November 2026, with the recommended answers to every decision in §18, and built.** The Worker and the sync client are live at `wantsandwonts.com`, deployed from `main`, with Stripe in live mode (see the [setup log](#19-setup-log)). What's left is a first real payment, to see the live webhook and the supporter status together. Each "Checked by" entry names the check for that rule.
 
-This covers the paid "Supporter" tier: encrypted sync across devices, encrypted backup and restore, and a small supporter heart. It follows the style of the [main spec](README.md). Every rule has an ID (`SY-…` for sync and payments, `HO-…` for hosting), and tests will name the rule they check. [§13](#13-changes-to-existing-rules) lists the existing rules this changes.
+This covers the "Supporter" tier: encrypted sync across devices, encrypted backup and restore, and a small supporter heart. It follows the style of the [main spec](README.md). Every rule has an ID (`SY-…` for sync and payments, `HO-…` for hosting), and tests will name the rule they check. [§13](#13-changes-to-existing-rules) lists the existing rules this changes.
 
 - **In one page:** [§1](#1-the-idea-in-one-page)
 - **What I changed from the brief, and why:** [§0](#0-changes-from-the-brief)
@@ -77,7 +77,7 @@ What each party holds:
 | --- | --- |
 | Sync code | 256 random bits, shown as 24 words. The only secret. |
 | Account id | A public, random-looking name for the account (22 characters), derived from the code. It's the database key. |
-| Supporter | An account with an active subscription or a lifetime payment. |
+| Supporter | An account with an active subscription, a lifetime payment, or a redeemed lifetime gift. |
 | Menu id | A random id that every menu now gets. It replaces the title as the storage key. |
 | Version | The server's counter for one menu. It goes up by one on each accepted write. |
 | Tombstone | An encrypted "this menu was deleted" record. |
@@ -249,6 +249,7 @@ When a pull brings a remote record newer than what this device has seen:
 | `DELETE /v1/menus/:id` | signed | Body: the encrypted tombstone. `If-Match` required. |
 | `DELETE /v1/menus` | signed | Delete all synced content but keep supporter status and billing (SY-68). |
 | `POST /v1/checkout` | signed | `{ plan }` → `{ url }` of a Stripe Checkout Session |
+| `POST /v1/gift/redeem` | signed | `{ token }` → `204` when the signed account claims or confirms a supporter gift (SY-94) |
 | `POST /v1/portal` | signed | → `{ url }` of a Stripe Customer Portal session *(added)* |
 | `POST /v1/stripe/webhook` | Stripe signature | The events in SY-62 |
 | `POST /v1/pair` | signed | Stores a pairing blob for 10 min *(added)* |
@@ -271,6 +272,8 @@ menus    (account_id TEXT, menu_id TEXT, version INTEGER, seq INTEGER,
           PRIMARY KEY (account_id, menu_id))      -- index on (account_id, seq)
 stripe_events (event_id TEXT PRIMARY KEY, received_at INTEGER)
 pairings (id TEXT PRIMARY KEY, blob BLOB, expires_at INTEGER)
+supporter_gifts (token_hash TEXT PRIMARY KEY, created_at INTEGER,
+                 expires_at INTEGER, redeemed_at INTEGER, redeemed_by TEXT)
 ```
 
 | ID | Rule | Checked by |
@@ -278,7 +281,7 @@ pairings (id TEXT PRIMARY KEY, blob BLOB, expires_at INTEGER)
 | SY-40 | The API is exactly the table above. Unknown paths get 404, and wrong methods get 405. | Test (server) |
 | SY-41 | **Same origin, no CORS.** The API is served from the app's own address (HO-2) and sends no `Access-Control-Allow-*` headers. A page on another site can't read its responses, and can't forge a request (SY-6). No preflight requests are needed. | Test (server) |
 | SY-42 | **Conditional writes.** A PUT or DELETE without `If-Match`, or `If-None-Match: *` for new menus, gets 428. A version mismatch gets 412 with the current row. The version check, counters and `seq` are updated in one D1 batch (one transaction). | Test (server) |
-| SY-43 | **Rate limits** (Workers Rate Limiting binding, per location, approximate; its docs don't say whether the Free plan has it, so I'll confirm in Phase 2): 60 requests/min per account; checkout, portal and pairing writes 5/min per account; pairing reads 10/min per IP. Over the limit gets 429 with `Retry-After`, and the client backs off. | Test (server) |
+| SY-43 | **Rate limits** (Workers Rate Limiting binding, per location, approximate; its docs don't say whether the Free plan has it, so I'll confirm in Phase 2): 60 requests/min per account; checkout, portal, pairing writes and gift claims 5/min per account; pairing reads 10/min per IP. Over the limit gets 429 with `Retry-After`, and the client backs off. | Test (server) |
 | SY-44 | **No content in logs.** Never log request or response bodies, headers, IP addresses or account ids. Invocation logs are off, and the only log line is one per error: route pattern, status, error code. | Test (server: a test captures `console` and checks that marker bytes and ids never appear) + Review |
 | SY-45 | Pairing blobs are at most 1 KiB, deleted on first read, and expire after 10 minutes. A daily cron deletes expired pairings, tombstones older than 180 days, webhook event ids older than 30 days, and purged accounts (SY-67). | Test (server, scheduled handler) |
 | SY-46 | `GET /v1/health` returns `ok` without touching D1. A GitHub Actions schedule pings it every 30 min, and a failure emails the repo owner. That's a free uptime check with no new vendor. | Review |
@@ -291,14 +294,14 @@ pairings (id TEXT PRIMARY KEY, blob BLOB, expires_at INTEGER)
 stateDiagram-v2
   [*] --> none
   none --> active: checkout completed (yearly)
-  none --> lifetime: checkout completed ($30 once)
+  none --> lifetime: checkout completed ($30 once) or gift redeemed
   active --> past_due: invoice.payment_failed
   past_due --> active: paid on retry
   past_due --> lapsed: subscription ends
   active --> lapsed: cancelled, period ends
   active --> lapsed: full refund or dispute
   lifetime --> lapsed: full refund or dispute
-  lapsed --> lifetime: dispute won
+  lapsed --> lifetime: dispute won or eligible gift redeemed
   lapsed --> active: supports again
   lapsed --> purged: 12 months later (warned in-app from month 11)
   purged --> [*]
@@ -310,7 +313,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | SY-60 | **Plans:** $6, $12 or $24 a year, as three Stripe subscription prices, and $30 once (lifetime), as a one-time price. Prices are found by lookup key (`supporter_6_yearly`, …, `supporter_30_lifetime`), so test and live price ids are never hard-coded. | Test (server; the Support page's plan ids: `src/pages/Support.test.tsx`) |
 | SY-61 | **Checkout.** The Support page asks the Worker for a Checkout Session for the chosen plan, and the browser goes to Stripe's page. `client_reference_id` and the session and subscription metadata carry only `account_id` and the plan id. Returning lands on `/support?checkout=done` or `=cancelled`. | Test (server; the page: `src/pages/Support.test.tsx`, and `e2e/support.spec.ts` with the real runtime against a stubbed server and Stripe) + e2e (Stripe test card, Phase 4) |
-| SY-62 | **Status comes only from verified webhooks:** Checkout completed/async success, subscription updated/deleted, invoice paid/failed, full charge refunds, and disputes opened/closed. The `Stripe-Signature` header is checked (HMAC-SHA-256, 5-minute tolerance, constant-time compare). Each event id is handled once (`INSERT OR IGNORE`). Handlers re-read the subscription from Stripe and set the status from it, so events arriving out of order or twice can't leave the wrong state. A full refund or new dispute makes the account lapsed/read-only without deleting menus; unrelated subscription updates can't lift that hold. A successful new invoice or a dispute won can lift it. Partial refunds don't change status. | Test (server: Stripe fixture events, bad signature, duplicate, out of order, refund/dispute holds and restoration) |
+| SY-62 | **Verified Stripe webhooks.** Checkout completed/async success, subscription updated/deleted, invoice paid/failed, full charge refunds, and disputes opened/closed. The `Stripe-Signature` header is checked (HMAC-SHA-256, 5-minute tolerance, constant-time compare). Each event id is handled once (`INSERT OR IGNORE`). Handlers re-read the subscription from Stripe and set the status from it, so events arriving out of order or twice can't leave the wrong state. A full refund or new dispute makes the account lapsed/read-only without deleting menus; unrelated subscription updates can't lift that hold. A successful new invoice or a dispute won can lift it. Partial refunds don't change status. | Test (server: Stripe fixture events, bad signature, duplicate, out of order, refund/dispute holds and restoration) |
 | SY-63 | The server stores only `account_id ↔ stripe_customer_id`, the subscription id, plan, status and dates. Stripe keeps the email, name and card. | Review + Test (schema) |
 | SY-64 | **Manage subscription** opens the Stripe Customer Portal (cancel, change card, invoices). Stripe's `cancel_at_period_end` is stored with the account, so the app says "Renews on" or "Ends on" correctly instead of the ambiguous "Paid through". | Test (the button in settings: `src/pages/SyncSettings.test.tsx`; on the Support page, with its errors: `src/pages/Support.test.tsx`) + e2e (test mode, Phase 4) |
 | SY-65 | **Payment failed** → `past_due`. Sync keeps working while Stripe retries. | Test (server; the settings text: `src/pages/SyncSettings.test.tsx`) |
@@ -320,6 +323,7 @@ stateDiagram-v2
 | SY-69 | **Honest copy.** The Support page says what is live. It only says "Thank you, you're a supporter" once the server reports the status. Before that it says "Waiting for Stripe to confirm…". It never implies a feature was locked before. | Test (`src/pages/Support.test.tsx`, `e2e/support.spec.ts`) |
 | SY-70 | **Never gate.** Every existing feature stays free and works without an account. Sync, backup and the heart are the only supporter features. | Test (e2e: the whole existing suite runs with no account; `src/pages/Support.test.tsx`: the copy, and a browser that can't sync is told everything else works) |
 | SY-71 | The supporter heart shows in the navbar on devices whose account is `active`, `past_due` or `lifetime`. | Test (`src/components/Navbar.test.tsx`; `e2e/support.spec.ts`) |
+| SY-94 | **Lifetime gifts.** An operator with Cloudflare access creates an expiring bearer link using a local command. The database stores its digest and expiry. On explicit claim, the recipient uses an existing Sync code or creates one in the browser and submits the gift in the signed request body. Claiming and granting lifetime access happen in one transaction. A fresh account or a lapsed account without Stripe billing history is eligible. Until expiry, a retry can confirm a completed claim for the same account while it still holds lifetime status. The browser removes the link fragment before analytics starts, and the daily purge deletes expired gift records. Gifted access lasts for the lifetime of the account. | Test (`e2e/gift.spec.ts`, `server/test/gifts.test.ts`) |
 
 ---
 
