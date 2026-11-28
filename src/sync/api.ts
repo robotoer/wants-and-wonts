@@ -234,6 +234,12 @@ export const createApi = (keys: Signer, options: ApiOptions = {}) => {
     checkout: async (plan: CheckoutPlan): Promise<string> =>
       httpsUrl((await readJson(await send("POST", "/v1/checkout", { json: { plan } }))).url),
 
+    /** `POST /v1/gift/redeem`: the token travels only in this signed request body. */
+    redeemGift: async (token: string): Promise<void> => {
+      const response = await send("POST", "/v1/gift/redeem", { json: { token } });
+      if (response.status !== 204) throw new ApiError(response.status, "bad_response");
+    },
+
     /** `POST /v1/portal`: the Stripe Customer Portal URL (SY-64). */
     portal: async (): Promise<string> => httpsUrl((await readJson(await send("POST", "/v1/portal", { json: {} }))).url),
 

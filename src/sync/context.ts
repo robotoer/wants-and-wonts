@@ -97,7 +97,9 @@ export type PairingOffer = {
  *   the new sync code it made even if Checkout then fails. Trying again is safe.
  * - `rate_limited`: 429. Try again in a minute.
  * - `not_supporter`: the action needs supporter status (pairing, Checkout's portal).
- * - `already_supporter`: Checkout for an account that's already a supporter (409).
+ * - `already_supporter`: Checkout or a gift for an account that's already a supporter (409).
+ * - `gift_unavailable`: the link is not usable (invalid, expired, or used by another code).
+ * - `gift_account_ineligible`: an existing billing record needs separate handling.
  * - `pairing_used`, `pairing_expired`, `pairing_not_found`: a pairing link that no longer works (SY-12).
  * - `pairing_unreadable`: the link's key doesn't open the blob (a mistyped or altered link).
  * - `code_unconfirmed`: a new sync code is being made, or was made but the server's answer was lost
@@ -112,6 +114,8 @@ export type SyncErrorReason =
   | "rate_limited"
   | "not_supporter"
   | "already_supporter"
+  | "gift_unavailable"
+  | "gift_account_ineligible"
   | "pairing_used"
   | "pairing_expired"
   | "pairing_not_found"
@@ -157,6 +161,8 @@ export type SyncActions = {
   deleteSyncedData(): Promise<void>;
   /** A Stripe Checkout URL for `plan` (SY-61). Turns sync on with a new code first if it's off. */
   checkout(plan: CheckoutPlan): Promise<string>;
+  /** Claims a supporter gift for this browser's sync code, making one if needed. */
+  redeemGift(token: string): Promise<void>;
   /** A Stripe Customer Portal URL (SY-64). Needs a Stripe customer (supporter now or before). */
   manageSubscription(): Promise<string>;
   /** Asks the server for the account status again, e.g. after returning from Checkout. Null if sync is off. */
@@ -186,6 +192,7 @@ export const NO_SYNC: SyncContextValue = {
   deleteSyncedMenus: unavailable,
   deleteSyncedData: unavailable,
   checkout: unavailable,
+  redeemGift: unavailable,
   manageSubscription: unavailable,
   refreshAccount: () => Promise.resolve(null),
   syncNow: () => {},

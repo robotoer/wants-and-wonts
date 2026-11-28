@@ -54,6 +54,7 @@ const unavailableRuntime = (): SyncRuntime => {
     deleteSyncedMenus: fail,
     deleteSyncedData: fail,
     checkout: fail,
+    redeemGift: fail,
     manageSubscription: fail,
     refreshAccount: async () => null,
     syncNow: () => undefined,
@@ -177,6 +178,7 @@ export const createLazySyncRuntime = (
     deleteSyncedMenus: later("deleteSyncedMenus") as SyncRuntime["deleteSyncedMenus"],
     deleteSyncedData: later("deleteSyncedData") as SyncRuntime["deleteSyncedData"],
     checkout: later("checkout") as SyncRuntime["checkout"],
+    redeemGift: later("redeemGift") as SyncRuntime["redeemGift"],
     manageSubscription: later("manageSubscription") as SyncRuntime["manageSubscription"],
     refreshAccount: later("refreshAccount") as SyncRuntime["refreshAccount"],
     // Through ready(): a runtime whose start failed is started again first.

@@ -68,6 +68,7 @@ import { syncSupported } from "./supported";
 
 /** The Web Lock held by the tab that does the network part. */
 export const SYNC_LOCK = "wantsandwonts-sync";
+const SYNC_SETUP_LOCK = "wantsandwonts-sync-setup";
 /** How often to check again whether a code replacement whose answer was lost happened. */
 const ROTATION_RETRY_MS = 30_000;
 /**
@@ -150,6 +151,8 @@ export const toSyncError = (error: unknown): SyncError => {
   if (error.status === 429) return new SyncError("rate_limited");
   if (error.status === 402) return new SyncError("not_supporter");
   if (error.code === "already_supporter") return new SyncError("already_supporter");
+  if (error.code === "gift_unavailable") return new SyncError("gift_unavailable");
+  if (error.code === "gift_account_ineligible") return new SyncError("gift_account_ineligible");
   return new SyncError("failed");
 };
 
@@ -202,6 +205,8 @@ export const createSyncRuntime = (options: RuntimeOptions = {}): SyncRuntime => 
   let failing = false;
   let pullFinished = false;
   let accountCheckedAt = 0;
+  let accountRequestSequence = 0;
+  let accountAppliedSequence = 0;
   let unsubscribe: (() => void)[] = [];
   let started = false;
   /** Bumps on every start and stop: a start still waiting on the support check after a stop gives up. */
@@ -533,19 +538,22 @@ export const createSyncRuntime = (options: RuntimeOptions = {}): SyncRuntime => 
   const refreshAccount = async (): Promise<SyncAccount | null> => {
     const current = api;
     if (!current) return null;
+    const sequence = ++accountRequestSequence;
     accountCheckedAt = now();
     let account: SyncAccount;
     try {
       account = await current.account();
-      failing = false;
     } catch (error) {
-      // An answer for a code that has since changed says nothing about this one.
-      if (current !== api) return readAccount(kv);
+      if (current !== api || sequence < accountAppliedSequence) return readAccount(kv);
       if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) failing = true;
       report();
       return readAccount(kv);
     }
-    if (current !== api) return readAccount(kv);
+    // A response for an old code or a status lookup overtaken by a newer answer
+    // (for example, the initial lookup while claiming a gift) is stale.
+    if (current !== api || sequence < accountAppliedSequence) return readAccount(kv);
+    accountAppliedSequence = sequence;
+    failing = false;
     const before = readAccount(kv);
     writeAccount(kv, account);
     const wasKnown = before !== null && before.status !== "none";
@@ -649,7 +657,9 @@ export const createSyncRuntime = (options: RuntimeOptions = {}): SyncRuntime => 
     await rotation?.catch(() => undefined);
     if (readNextSecret(kv)) throw new SyncError("code_unconfirmed", "The new sync code isn't confirmed yet.");
     const existing = readSecret(kv);
-    if (existing && sameBytes(existing, secret)) {
+    // A second local setup can arrive while the first is still deriving its keys.
+    // Creating a code never replaces one this browser has already stored.
+    if (existing && (how === "new" || sameBytes(existing, secret))) {
       if (!api) await activate();
       return;
     }
@@ -686,8 +696,25 @@ export const createSyncRuntime = (options: RuntimeOptions = {}): SyncRuntime => 
 
   const actions: SyncActions = {
     turnOn: async () => {
+      if (state.kind === "unsupported") throw new SyncError("unavailable");
       if (syncIsOn(kv) && api) return;
-      await enable(newSyncSecret(), "new");
+      const setup = async () => {
+        if (syncIsOn(kv)) {
+          if (!api) await activate();
+          return;
+        }
+        const secret = newSyncSecret();
+        try {
+          await enable(secret, "new");
+        } finally {
+          secret.fill(0);
+        }
+      };
+      // Two tabs starting at once must agree on the new code before either can
+      // claim a gift or start Checkout with it.
+      const locks = globalThis.navigator?.locks;
+      if (locks?.request) await locks.request(SYNC_SETUP_LOCK, setup);
+      else await setup();
     },
 
     restore: async (words: string) => {
@@ -839,6 +866,25 @@ export const createSyncRuntime = (options: RuntimeOptions = {}): SyncRuntime => 
       const on = requireOn();
       try {
         return await on.api.checkout(plan);
+      } catch (error) {
+        throw toSyncError(error);
+      }
+    },
+
+    redeemGift: async (token: string) => {
+      try {
+        await rotation?.catch(() => undefined);
+        if (readNextSecret(kv)) throw new SyncError("code_unconfirmed");
+        // Keep the code after a network failure so reopening the gift or retrying
+        // can confirm a server-side claim made by this account.
+        await actions.turnOn();
+        if (readNextSecret(kv)) throw new SyncError("code_unconfirmed");
+        const on = requireOn();
+        await on.api.redeemGift(token);
+        if (api !== on.api) throw new SyncError("code_unconfirmed");
+        const account = await refreshAccount();
+        if (api !== on.api) throw new SyncError("code_unconfirmed");
+        if (account?.status !== "lifetime" || account.readOnly) throw new SyncError("offline");
       } catch (error) {
         throw toSyncError(error);
       }

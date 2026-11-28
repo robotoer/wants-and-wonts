@@ -232,6 +232,33 @@ describe("SY-71: starting up never shows sync as off when it's on", () => {
   });
 });
 
+test("claiming a gift keeps lifetime status when the initial account check answers late", async () => {
+  let answerInitialCheck!: (response: Response) => void;
+  const initialCheck = new Promise<Response>((resolve) => { answerInitialCheck = resolve; });
+  let accountChecks = 0;
+  const runtime = createSyncRuntime({
+    kv: new MemoryStore(),
+    supported: async () => true,
+    lead: () => {},
+    api: { fetch: async (input) => {
+      const { pathname } = new URL(String(input), "http://app.test");
+      if (pathname === "/v1/gift/redeem") return new Response(null, { status: 204 });
+      expect(pathname).toBe("/v1/account");
+      return accountChecks++ === 0 ? initialCheck : Response.json({ status: "lifetime" });
+    } },
+  });
+  try {
+    await runtime.start();
+    await runtime.redeemGift("A".repeat(43));
+    expect(accountChecks).toBe(2);
+    answerInitialCheck(Response.json({ status: "none" }));
+    await settle(1);
+    expect(runtime.getState()).toMatchObject({ kind: "on", account: { status: "lifetime" } });
+  } finally {
+    runtime.stop();
+  }
+});
+
 describe("SY-13, SY-31, SY-32: a second device restores, and both keep syncing", () => {
   test("restoring by words pulls every menu, keeps the device's own, and uploads it", async () => {
     const a = makeDevice(server);

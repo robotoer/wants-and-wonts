@@ -44,6 +44,8 @@ import { createLiveStore } from "./live/live-store";
 import type { LiveDeps } from "./live/useLive";
 import { SyncSettingsRoute } from "./pages/SyncSettingsRoute";
 import { PairPage } from "./pages/Pair";
+import { GiftRoute } from "./pages/Gift";
+import { GIFT_PATH } from "./sync/gift-link";
 import { createCoachClient } from "./coach";
 import { sameMenuContent } from "./storage";
 import { isSupporter, useSync } from "./sync/context";
@@ -836,6 +838,7 @@ export const App = () => {
         {platform().support && <Route path="/support" element={<SupportPage />} />}
         <Route path="/sync" element={<SyncSettingsRoute />} />
         <Route path="/pair" element={<PairPage />} />
+        {platform().support && <Route path={GIFT_PATH} element={<GiftRoute />} />}
         <Route path="/import" element={<ImportPage />} />
         <Route path="/about" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

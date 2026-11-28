@@ -22,6 +22,23 @@ While working on the app, run `yarn start` at the root as usual: the Vite dev se
 
 The tests double as the reference client. `test/helpers.ts` → `Device` signs requests exactly as the app must.
 
+## Give lifetime supporter access
+
+After the gift migration and app have deployed to the target environment, run this from `server/` on your own computer with Wrangler signed in to the project's Cloudflare account. Only operators with D1 write access can create gifts.
+
+```bash
+yarn gift:create --env production
+```
+
+The command prints one link. It expires in seven days by default. Pass `--days` with a whole number from 1 to 30 to change that. Send the link privately. The first eligible person to claim it gets lifetime supporter access on their own Sync account. They can set up Sync and claim the gift directly in the app. Their account ID and sync code stay with them. Gifted access continues after the invitation expires.
+
+Use `--env test` to mint a gift for the deployed test site. To try the flow entirely on your computer, build the app, apply the migrations to the local database, and run the local Worker on its default port (`yarn dev`). Run the minting command in another terminal from `server/` and open the printed `localhost` link.
+
+```bash
+yarn wrangler d1 migrations apply menu-sync-test --env test --local
+yarn gift:create --env local
+```
+
 ## Wire protocol
 
 ```
@@ -51,6 +68,7 @@ Authorization: MenuSync v1 account=<id>, key=<pubkey>, ts=<unix seconds>, sig=<s
 | `PUT /v1/menus/:id` | ciphertext ≤ 64 KiB, with `If-None-Match: *` (new) or `If-Match: "<version>"` | `{version, seq}` | 402 `not_supporter` / `read_only`, 412 `{current}`, 413, 428, 507 |
 | `DELETE /v1/menus/:id` | encrypted tombstone ≤ 4 KiB, with `If-Match` | `{version, seq}` | as for PUT |
 | `POST /v1/checkout` | `{plan}`: one of `supporter_{6,12,24}_yearly` or `supporter_30_lifetime` | `{url}` | 400, 409 `already_supporter` |
+| `POST /v1/gift/redeem` | `{token}` from the private gift link | 204 for a new claim or confirmation by its original account before expiry | 400 `bad_request`, 404 `gift_unavailable`, 409 `already_supporter` / `gift_account_ineligible` |
 | `POST /v1/portal` | | `{url}` | 402 |
 | `POST /v1/pair` | `{id, blob}` (blob ≤ 1 KiB) | `201 {expiresAt}` | 402, 409, 413 |
 | `GET /v1/pair/:id` | *(unsigned)* | `{blob}`, once | 404, 410 `used` / `expired` |

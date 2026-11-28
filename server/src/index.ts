@@ -10,6 +10,7 @@ import { handleWebhook, openPortal, startCheckout } from "./billing";
 import { createBox, deleteBox, joinBox, leaveBox, listCopies, loadMember, newInvite, putCopy, type Background, type Member } from "./boxes";
 import { runCron } from "./cron";
 import { BOX_LIMITS, LIMITS, PUSH_LIMITS, type Env } from "./env";
+import { redeemGift } from "./gifts";
 import { HttpError, errorResponse, readBody, text } from "./http";
 import { enforce } from "./limits";
 import { log } from "./log";
@@ -87,6 +88,10 @@ const ROUTES: Route[] = [
   {
     pattern: "POST /v1/checkout", method: "POST", path: /^\/v1\/checkout$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
     handle: ({ env }, body, caller) => startCheckout(env, signed(caller), body),
+  },
+  {
+    pattern: "POST /v1/gift/redeem", method: "POST", path: /^\/v1\/gift\/redeem$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
+    handle: ({ env }, body, caller) => redeemGift(env, signed(caller), body),
   },
   {
     pattern: "POST /v1/portal", method: "POST", path: /^\/v1\/portal$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",

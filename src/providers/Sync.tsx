@@ -29,6 +29,7 @@ export const SyncProvider = ({ runtime, children }: { runtime: SyncRuntime; chil
       deleteSyncedMenus: runtime.deleteSyncedMenus,
       deleteSyncedData: runtime.deleteSyncedData,
       checkout: runtime.checkout,
+      redeemGift: runtime.redeemGift,
       manageSubscription: runtime.manageSubscription,
       refreshAccount: runtime.refreshAccount,
       syncNow: runtime.syncNow,

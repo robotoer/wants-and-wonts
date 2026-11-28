@@ -9,6 +9,7 @@
     "test": "vitest run && vitest run --config vitest.node.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test-node",
+    "gift:create": "node scripts/create-supporter-gift.mjs",
     "migrate:test": "wrangler d1 migrations apply menu-sync-test --env test --remote",
     "deploy:test": "wrangler deploy --env test"
   },
