@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+
+const worksheetPath = "/polyamory-agreements-worksheet/";
+const therapistPath = "/for-therapists/";
+const templatePath = "/menu?template=polyamory-agreements";
+const templateTitle = "Polyamory & Open Agreements";
+
+test("the homepage leads to both public resources and clinicians can open the worksheet", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(`a[href="${worksheetPath}"]`)).toBeVisible();
+  await page.locator(`a[href="${therapistPath}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`${therapistPath}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A relationship menu to share with clients");
+  await page.getByRole("link", { name: "Open the client worksheet", exact: true }).click();
+
+  await expect(page).toHaveURL(new RegExp(`${worksheetPath}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free polyamory agreements worksheet");
+  const prompts = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Five prompts to get started" }),
+  });
+  await expect(prompts.locator("ol > li")).toHaveCount(5);
+  const example = page.getByRole("table", { name: "Fictional answers from Jules and Sam" });
+  await expect(example.getByRole("columnheader", { name: "Jules" })).toBeVisible();
+  await expect(example.getByRole("columnheader", { name: "Sam" })).toBeVisible();
+});
+
+test("the worksheet starts a blank built-in template and preserves an existing answered copy", async ({ page }) => {
+  await page.goto(worksheetPath);
+  const openTemplate = page.getByRole("link", { name: "Open the blank template", exact: true }).first();
+  await expect(openTemplate).toHaveAttribute("href", templatePath);
+  await openTemplate.click();
+
+  const title = page.locator("input.menu-title");
+  const answers = page.locator(".menu-item select");
+  await expect(title).toHaveValue(templateTitle);
+  await expect(page.locator(".menu-item-input").first()).toHaveValue("Kitchen-table style closeness");
+  await expect(answers.first()).toHaveValue("");
+  expect(await answers.evaluateAll((elements) => elements.every((element) => !(element as HTMLSelectElement).value))).toBe(true);
+
+  const events = await page.evaluate(() =>
+    ((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? [])
+      .map((args) => Array.from(args))
+      .filter(([command]) => command === "event")
+      .map(([, name, params]) => ({ name, params }))
+  );
+  expect(events).toContainEqual({ name: "template_chosen", params: { template_id: "polyamory-agreements" } });
+  expect(events.map(({ name }) => name)).not.toContain("shared_link_opened");
+
+  await answers.first().selectOption("maybe");
+  await expect(page.locator(".save-status")).toHaveText("Saved");
+  await page.goto(worksheetPath);
+  await openTemplate.click();
+  await expect(title).toHaveValue(`${templateTitle} (2)`);
+  await expect(answers.first()).toHaveValue("");
+
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  const original = page.locator(".menu-tile-wrapper").filter({
+    has: page.getByRole("heading", { name: templateTitle, exact: true }),
+  });
+  await original.getByRole("link", { name: "View", exact: true }).click();
+  await expect(title).toHaveValue(templateTitle);
+  await expect(answers.first()).toHaveValue("maybe");
+});
