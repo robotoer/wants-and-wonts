@@ -381,7 +381,11 @@ const WrappedMenuPage = () => {
       setTitle(openedTitle);
       setMenu(ensureItemIds(opened.menu));
       setLoaded(true);
-    })();
+    })().catch((error: unknown) => {
+      if (cancelled) return;
+      console.error("Failed to load menu:", error);
+      setNotice("Couldn't open this menu. Check that this site can use browser storage, then reload to try again.");
+    });
     return () => {
       cancelled = true;
     };
@@ -515,6 +519,14 @@ const WrappedMenuPage = () => {
     [title, template]
   );
 
+  if (!loaded && notice) {
+    return (
+      <div>
+        <p role="alert">{notice}</p>
+        <Link to="/menu">Browse menu templates</Link>
+      </div>
+    );
+  }
   if (!loaded && initialTemplate) return <p role="status">Opening template…</p>;
 
   return (

@@ -61,3 +61,18 @@ test("the worksheet starts a blank built-in template and preserves an existing a
   await expect(title).toHaveValue(templateTitle);
   await expect(answers.first()).toHaveValue("maybe");
 });
+
+test("the worksheet offers a way back when browser storage is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto(worksheetPath);
+  await page.getByRole("link", { name: "Open the blank template", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Check that this site can use browser storage");
+  await page.getByRole("link", { name: "Browse menu templates", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Pick a starting point" })).toBeVisible();
+});
