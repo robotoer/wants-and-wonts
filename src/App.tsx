@@ -26,7 +26,7 @@ import { newMenuId } from "./menu-id";
 import { compareMenus } from "./data-comparer";
 import { MenuChange, applyMenuChange } from "./menu-editing";
 import { useAutosave } from "./autosave";
-import { GROUP_TEMPLATES, templateMenu } from "./templates";
+import { GROUP_TEMPLATES, MENU_TEMPLATES, templateMenu } from "./templates";
 import {
   MenuEditKind,
   answeredBucket,
@@ -264,6 +264,11 @@ const WrappedMenuPage = () => {
   // The link this page was opened with. Captured once: the URL is rewritten as the
   // menu is edited, and must not be read back as a new menu to load.
   const initialEncoded = useRef(params.get("encoded"));
+  const [initialTemplate] = useState(() => {
+    if (initialEncoded.current) return undefined;
+    const id = params.get("template");
+    return MENU_TEMPLATES.find((template) => template.id === id);
+  });
   // Whether an in-app link (the Library) opened it, for analytics. Also captured once.
   const location = useLocation();
   const fromLibrary = useRef(openedFrom(location.state) === "library");
@@ -274,10 +279,10 @@ const WrappedMenuPage = () => {
       : null
   );
   // False until the opened link (if any) has been loaded.
-  const [loaded, setLoaded] = useState(!initialEncoded.current);
+  const [loaded, setLoaded] = useState(!initialEncoded.current && !initialTemplate);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Load the menu from the link. Formats:
+  // Load a fresh template or open a menu from a link. Menu link formats:
   // 1. "titleEncoded:menuEncoded" — self-contained link (all data in URL)
   // 2. Older Library links: a title (or a menu id) — looked up in this browser
   // When the Library opened it, its menu id (in the navigation state) says which one.
@@ -285,15 +290,26 @@ const WrappedMenuPage = () => {
   // cancelled by React StrictMode is retried rather than lost.
   useEffect(() => {
     const raw = initialEncoded.current;
-    if (!raw || loadedFromUrl.current) return;
+    if ((!raw && !initialTemplate) || loadedFromUrl.current) return;
     let cancelled = false;
     (async () => {
+      const saved = await storage.getDocuments();
+      if (cancelled) return;
+      if (initialTemplate) {
+        loadedFromUrl.current = true;
+        const name = initialTemplate.name;
+        const titles = savedTitles(saved);
+        setTitle(titles.has(name) ? uniqueTitle(name, titles) : name);
+        setMenu(ensureItemIds(templateMenu(initialTemplate)));
+        track("template_chosen", { template_id: initialTemplate.id });
+        setLoaded(true);
+        return;
+      }
+      if (!raw) return;
       let opened: DecodedCompareSlug | null = null;
       let notFound = false;
       // The saved menu this link is, when known for sure.
       let openedDoc: SavedDocument | undefined;
-      const saved = await storage.getDocuments();
-      if (cancelled) return;
       try {
         const fromId = openedMenuId.current !== null ? saved[openedMenuId.current] : undefined;
         if (fromId) {
@@ -365,7 +381,11 @@ const WrappedMenuPage = () => {
       setTitle(openedTitle);
       setMenu(ensureItemIds(opened.menu));
       setLoaded(true);
-    })();
+    })().catch((error: unknown) => {
+      if (cancelled) return;
+      console.error("Failed to load menu:", error);
+      setNotice("Couldn't open this menu. Check that this site can use browser storage, then reload to try again.");
+    });
     return () => {
       cancelled = true;
     };
@@ -498,6 +518,16 @@ const WrappedMenuPage = () => {
     () => encodeMenuSlug(title, template),
     [title, template]
   );
+
+  if (!loaded && notice) {
+    return (
+      <div>
+        <p role="alert">{notice}</p>
+        <Link to="/menu">Browse menu templates</Link>
+      </div>
+    );
+  }
+  if (!loaded && initialTemplate) return <p role="status">Opening template…</p>;
 
   return (
     <MenuPage
