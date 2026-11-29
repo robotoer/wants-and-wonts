@@ -400,6 +400,62 @@
   text-transform: uppercase;
 }
 
+/* The share preview shows the exact public image. */
+.fun-card-share {
+  display: flex;
+  justify-content: center;
+}
+
+.share-card-dialog {
+  width: min(calc(100% - 2rem), 28rem);
+  max-height: calc(100% - 2rem);
+  padding: 1rem;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: var(--line);
+  box-shadow: var(--drop);
+}
+
+.share-card-dialog::backdrop {
+  background: rgb(26 28 44 / 75%);
+}
+
+.share-card-heading {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.menu-insights .share-card-heading h3 {
+  margin: 0;
+}
+
+.share-card-heading .icon-button {
+  flex: 0 0 44px;
+  height: 44px;
+}
+
+.share-card-image {
+  display: block;
+  width: min(100%, 21rem, 43vh);
+  height: auto;
+  margin: 0 auto;
+}
+
+.share-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+.share-card-dialog p:not(:empty) {
+  margin-top: 0.5rem;
+}
+
 /* Face down while hatching: a patterned back with the egg in the middle. */
 .fun-card-back {
   --frame: var(--c-navy);

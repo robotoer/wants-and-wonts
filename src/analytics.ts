@@ -100,6 +100,7 @@ export type AnalyticsEvent =
   | { name: "share_dialog_opened"; params?: undefined }
   | { name: "link_copied"; params: { link_type: LinkKind } }
   | { name: "native_share_used"; params?: undefined }
+  | { name: "fun_card_exported"; params?: undefined }
   // Arriving from a shared link
   | {
       name: "shared_link_opened";

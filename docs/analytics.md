@@ -36,6 +36,7 @@ Google Analytics is loaded only on `wantsandwonts.com` (until November 2026, `re
 | `share_dialog_opened` | The Share dialog is opened | |
 | `link_copied` | A link is copied | `link_type`: `template`, `menu`, `invite`, `menu_slug`, `template_slug` |
 | `native_share_used` | The phone's share sheet is used | |
+| `fun_card_exported` | The Just for fun image is downloaded or handed to the share sheet | — |
 | `shared_link_opened` | Someone opens a menu link (not from their Library) | `link_type` (`menu` = has answers, `template` = none), `has_person`, `own_menu`, `opened_as_copy`, `item_count` |
 | `link_open_failed` | A link couldn't be opened | `reason`: `unreadable` (cut off) or `not_found` |
 | `library_menu_opened` | A saved menu is reopened from the Library | `item_count`, `percent_answered` (`0`, `25`, `50`, `75`, `100`) |

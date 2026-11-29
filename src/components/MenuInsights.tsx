@@ -18,6 +18,7 @@ import {
 } from "../menu-insights";
 import { characterSheet, lootName, menuLoot } from "../menu-loot";
 import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
+import { ShareMyCard } from "./ShareMyCard";
 
 /** "A Curious Otter" / "An Easygoing Cat". */
 const withArticle = (phrase: string) =>
@@ -209,6 +210,7 @@ const CreatureCard = ({
           </span>
           <span>Just for fun</span>
         </footer>
+        <ShareMyCard theme={animal.theme} />
       </div>
     </article>
   );
