@@ -1,35 +1,49 @@
-# The SPA fallback also serves private share links and unknown paths.
-# Allow crawling so search engines can see the indexing directive.
-/*
+# Keep interactive and account routes out of search. A path rule also covers query strings.
+/menu
   X-Robots-Tag: noindex, nofollow
-
-/
-  ! X-Robots-Tag
-/polyamory-agreements-worksheet
-  ! X-Robots-Tag
-/polyamory-agreements-worksheet/
-  ! X-Robots-Tag
-/for-therapists
-  ! X-Robots-Tag
-/for-therapists/
-  ! X-Robots-Tag
-
-/robots.txt
-  ! X-Robots-Tag
-/sitemap.xml
-  ! X-Robots-Tag
-/llms.txt
-  ! X-Robots-Tag
-/assets/*
-  ! X-Robots-Tag
-/favicon.ico
-  ! X-Robots-Tag
-/favicon.svg
-  ! X-Robots-Tag
-/og-image.png
-  ! X-Robots-Tag
+/menu/
+  X-Robots-Tag: noindex, nofollow
+/library
+  X-Robots-Tag: noindex, nofollow
+/library/
+  X-Robots-Tag: noindex, nofollow
+/compare
+  X-Robots-Tag: noindex, nofollow
+/compare/
+  X-Robots-Tag: noindex, nofollow
+/discuss
+  X-Robots-Tag: noindex, nofollow
+/discuss/
+  X-Robots-Tag: noindex, nofollow
+/talk
+  X-Robots-Tag: noindex, nofollow
+/talk/
+  X-Robots-Tag: noindex, nofollow
+/support
+  X-Robots-Tag: noindex, nofollow
+/support/
+  X-Robots-Tag: noindex, nofollow
+/sync
+  X-Robots-Tag: noindex, nofollow
+/sync/
+  X-Robots-Tag: noindex, nofollow
+/pair
+  X-Robots-Tag: noindex, nofollow
+/pair/
+  X-Robots-Tag: noindex, nofollow
+/gift
+  X-Robots-Tag: noindex, nofollow
+/gift/
+  X-Robots-Tag: noindex, nofollow
+/import
+  X-Robots-Tag: noindex, nofollow
+/import/
+  X-Robots-Tag: noindex, nofollow
+/about
+  X-Robots-Tag: noindex, nofollow
+/about/
+  X-Robots-Tag: noindex, nofollow
 
 # Keep staging and pull-request previews out of search.
 https://:worker.:account.workers.dev/*
-  ! X-Robots-Tag
   X-Robots-Tag: noindex, nofollow
