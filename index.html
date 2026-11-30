@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#1a1c2c" />
     <meta
       name="description"
-      content="Build a relationship menu, mark each item Must have, Like to have, Maybe or Off limits, and compare answers with your partner. Free, no account, menus stay in your browser and share as links."
+      content="Create a free relationship menu, fill it out separately, and compare wants, boundaries, and agreements side by side. No account required."
     />
     <link rel="canonical" href="https://wantsandwonts.com/" />
     <!-- Plain-text description of the app and its link format, for AI agents. -->
@@ -34,10 +34,71 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Wants &amp; Won'ts: a relationship menu</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://wantsandwonts.com/#website",
+            "url": "https://wantsandwonts.com/",
+            "name": "Wants & Won'ts",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://wantsandwonts.com/#app",
+            "url": "https://wantsandwonts.com/",
+            "name": "Wants & Won'ts",
+            "description": "A free tool for creating a relationship menu and comparing wants, boundaries, and agreements side by side.",
+            "applicationCategory": "LifestyleApplication",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "isPartOf": { "@id": "https://wantsandwonts.com/#website" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <main class="landing">
+        <section class="landing-hero">
+          <p class="landing-kicker">A relationship menu for two (or more)</p>
+          <h1 class="landing-title">Wants &amp;<br />Won'ts</h1>
+          <p class="landing-lead">
+            A relationship menu lists the things a relationship could include, like time together,
+            affection, shared plans, or other partners. Each person can say what they want and
+            compare answers side by side.
+          </p>
+          <div class="landing-actions">
+            <a class="button button-primary" href="/menu">Start a menu</a>
+            <a class="button" href="/compare">Compare menus</a>
+          </div>
+          <noscript>Enable JavaScript to build a menu or compare answers.</noscript>
+        </section>
+        <section class="landing-section" aria-labelledby="fallback-how-it-works">
+          <h2 id="fallback-how-it-works">How it works</h2>
+          <ol>
+            <li>Start with a blank menu or a template and add the topics you want to discuss.</li>
+            <li>For each topic, choose Must have, Like to have, Maybe, Soft no, or Off limits.</li>
+            <li>Share an unanswered copy so the other person can fill it out separately.</li>
+            <li>Compare completed menus and talk through where your answers differ.</li>
+          </ol>
+          <p>
+            Creating and comparing menus is free and requires no account. Menus are saved in
+            your browser by default. Optional supporter sync encrypts menus on your device.
+          </p>
+        </section>
+        <section class="landing-section" aria-labelledby="fallback-resources">
+          <h2 id="fallback-resources">Worksheets and resources</h2>
+          <ul>
+            <li><a href="/polyamory-agreements-worksheet/">Free polyamory agreements worksheet</a></li>
+            <li><a href="/for-therapists/">A relationship menu for therapists and clients</a></li>
+          </ul>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>

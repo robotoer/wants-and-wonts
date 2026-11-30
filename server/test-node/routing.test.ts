@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import { createTestHarness, type TestHarness } from "wrangler";
 
 const SERVER = resolve(import.meta.dirname, "..");
 const FIXTURE_APP = join(SERVER, "test/fixtures/app");
+const ASSET_HEADERS = join(SERVER, "../public/_headers");
 const toml = readFileSync(join(SERVER, "wrangler.toml"), "utf8");
 
 const tempDirs: string[] = [];
@@ -25,17 +26,21 @@ afterAll(() => tempDirs.forEach((dir) => rmSync(dir, { recursive: true, force: t
  * router included, and production is checked there (server/README.md).
  */
 const configFile = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), "wantsandwonts-routing-"));
+  tempDirs.push(dir);
+  const app = join(dir, "app");
+  cpSync(FIXTURE_APP, app, { recursive: true });
+  cpSync(ASSET_HEADERS, join(app, "_headers"));
+
   const patched = toml
     .replace(/^main = "src\/index\.ts"$/m, `main = ${JSON.stringify(join(SERVER, "src/index.ts"))}`)
-    .replace(/^directory = "\.\.\/build"$/m, `directory = ${JSON.stringify(FIXTURE_APP)}`)
+    .replace(/^directory = "\.\.\/build"$/m, `directory = ${JSON.stringify(app)}`)
     .replaceAll(/^migrations_dir = "migrations"$/gm, `migrations_dir = ${JSON.stringify(join(SERVER, "migrations"))}`)
     .replace(/^routes = \[\n(?:[ \t].*\n)*\]\n/m, "");
   // Guard: the replacements above must all have applied.
-  expect(patched).toContain(FIXTURE_APP);
+  expect(patched).toContain(app);
   expect(patched).toContain(join(SERVER, "src/index.ts"));
   expect(patched).not.toMatch(/^routes\b/m);
-  const dir = mkdtempSync(join(tmpdir(), "wantsandwonts-routing-"));
-  tempDirs.push(dir);
   const file = join(dir, "wrangler.toml");
   writeFileSync(file, patched);
   return file;
@@ -62,6 +67,29 @@ for (const env of [undefined, "test", "production"]) {
         // The Worker's own answer to a path it doesn't know is a JSON 404.
         expect(body, path).not.toContain("not_found");
       }
+    });
+
+    it("keeps shared menu URLs and other app routes out of search results", async () => {
+      // Check raw requests as well as browser navigations. The directive must
+      // be present on the SPA fallback before any app JavaScript runs.
+      for (const headers of [{ accept: "text/html" }, NAVIGATE]) {
+        for (const path of ["/menu?encoded=abc", "/Menu/", "/compare?encoded=abc", "/talk", "/gift", "/no/such/page"]) {
+          const response = await server.fetch(`https://wantsandwonts.com${path}`, { headers });
+          expect(response.status, path).toBe(200);
+          expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
+        }
+      }
+    });
+
+    it("keeps the canonical public pages indexable and suppresses preview URLs", async () => {
+      for (const path of ["/", "/polyamory-agreements-worksheet/", "/for-therapists/", "/robots.txt"]) {
+        const response = await server.fetch(`https://wantsandwonts.com${path}`, { headers: NAVIGATE });
+        expect(response.status, path).toBe(200);
+        expect(response.headers.has("x-robots-tag"), path).toBe(false);
+      }
+      const preview = await server.fetch("https://pr-125-worker.project.workers.dev/", { headers: NAVIGATE });
+      expect(preview.status).toBe(200);
+      expect(preview.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     });
 
     it("serves the app's files as they are", async () => {
