@@ -33,7 +33,7 @@ jobs:
     name: Test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -81,7 +81,7 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: steps.token.outputs.ready == 'true'
       - uses: actions/setup-node@v6
         if: steps.token.outputs.ready == 'true'
@@ -128,7 +128,7 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: steps.token.outputs.ready == 'true'
       - uses: actions/setup-node@v6
         if: steps.token.outputs.ready == 'true'
@@ -175,7 +175,7 @@ jobs:
             echo "::error::DEPLOY_PRODUCTION is on, but CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID isn't set."
             exit 1
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
