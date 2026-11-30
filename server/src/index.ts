@@ -18,6 +18,7 @@ import { deleteMenu, listMenus, putMenu } from "./menus";
 import { createSubscription, deleteSubscription, getPushKey } from "./notify";
 import { createPairing, takePairing } from "./pairing";
 import { COACH_LIMITS, handleCoach } from "./coach";
+import { SUGGESTION_BODY_BYTES, submitTemplateSuggestion } from "./template-suggestions";
 
 type Context = {
   env: Env;
@@ -57,6 +58,10 @@ const asMember = (member: Member | null): Member => {
 
 const ROUTES: Route[] = [
   { pattern: "GET /v1/health", method: "GET", path: /^\/v1\/health$/, maxBody: 0, auth: "none", handle: async () => text("ok") },
+  {
+    pattern: "POST /v1/template-suggestions", method: "POST", path: /^\/v1\/template-suggestions$/, maxBody: SUGGESTION_BODY_BYTES, auth: "none",
+    handle: ({ env, request, url }, body) => submitTemplateSuggestion(env, request, url.origin, body),
+  },
   {
     pattern: "GET /v1/account", method: "GET", path: /^\/v1\/account$/, maxBody: 0, auth: "signed",
     handle: ({ env }, _b, caller) => getAccountStatus(env, signed(caller)),

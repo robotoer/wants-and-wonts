@@ -219,6 +219,60 @@ describe("MenuPage editing", () => {
       expect(screen.queryByRole("heading", { name: "Pick a starting point" })).not.toBeInTheDocument();
     });
 
+    it("sends only the typed suggestion after explicit permission", async () => {
+      const send = vi.fn(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", send);
+      try {
+        render(<Editor />);
+        await userEvent.click(screen.getByText("Suggest a missing prompt"));
+        const prompt = screen.getByRole("textbox", { name: "What prompt was missing?" });
+        const permission = screen.getByRole("checkbox", { name: /I agree to private review/ });
+        const submit = screen.getByRole("button", { name: "Send suggestion" });
+
+        expect(prompt).toHaveValue("");
+        expect(permission).not.toBeChecked();
+        await userEvent.type(prompt, "  How should we handle changes to shared plans?  ");
+        expect(submit).toBeDisabled();
+        expect(send).not.toHaveBeenCalled();
+
+        await userEvent.click(permission);
+        await userEvent.click(submit);
+        expect(await screen.findByText("Thanks! Your suggestion was sent for review.")).toBeInTheDocument();
+        expect(send).toHaveBeenCalledExactlyOnceWith("/v1/template-suggestions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: "How should we handle changes to shared plans?" }),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "error",
+        });
+        expect(prompt).toHaveValue("");
+        expect(permission).not.toBeChecked();
+        expect(menuState()).toEqual({});
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("keeps the draft when the submission endpoint does not accept it", async () => {
+      // A static copy of the app might serve the editor instead of an API response.
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("<html></html>", { status: 200 })));
+      try {
+        render(<Editor />);
+        await userEvent.click(screen.getByText("Suggest a missing prompt"));
+        const prompt = screen.getByRole("textbox", { name: "What prompt was missing?" });
+        await userEvent.type(prompt, "Check-ins after weekends apart");
+        await userEvent.click(screen.getByRole("checkbox", { name: /I agree to private review/ }));
+        await userEvent.click(screen.getByRole("button", { name: "Send suggestion" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Your suggestion couldn’t be sent.");
+        expect(prompt).toHaveValue("Check-ins after weekends apart");
+        expect(screen.getByRole("button", { name: "Send suggestion" })).toBeEnabled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("adds a ready-made group from the picker below the menu", async () => {
       render(<Editor initial={{ Mine: [] }} />);
       await userEvent.selectOptions(screen.getByLabelText("Add a ready-made group"), "Finances");

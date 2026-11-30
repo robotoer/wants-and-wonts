@@ -9,6 +9,7 @@ import { DAY_MS, PURGE_AFTER_MS, PUSH_UNDELIVERED_TTL_MS, TOMBSTONE_TTL_MS, type
 import { log } from "./log";
 import { flushPending } from "./notify";
 import { PUSH_CRON, utcDay } from "./push";
+import { SUGGESTION_RETENTION_MS } from "./template-suggestions";
 
 /** Runs the job for a cron trigger: the 5-minute push flush, or else the daily purge. */
 export const runCron = (env: Env, cron: string, scheduledTime: number) =>
@@ -60,6 +61,7 @@ export const runDailyPurge = async (env: Env, nowMs = Date.now()) => {
     ).bind(new Date(nowMs - DAY_MS).toISOString().slice(0, 10), new Date(nowMs).toISOString().slice(0, 7)),
     // Once a gift expires the digest and its retry record are both unnecessary.
     env.DB.prepare("DELETE FROM supporter_gifts WHERE expires_at <= ?").bind(nowMs),
+    env.DB.prepare("DELETE FROM template_suggestions WHERE created_at <= ?").bind(nowMs - SUGGESTION_RETENTION_MS),
   ]);
   const changes = (i: number) => results[i]?.meta.changes ?? 0;
   const counts = {
@@ -74,6 +76,7 @@ export const runDailyPurge = async (env: Env, nowMs = Date.now()) => {
     events: changes(13),
     coachCounters: changes(14),
     supporterGifts: changes(15),
+    templateSuggestions: changes(16),
   };
   log({ route: "cron daily", status: 200, code: "purged", ...counts });
   return counts;
