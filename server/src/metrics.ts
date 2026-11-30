@@ -6,13 +6,7 @@
  * Each point holds only the route's pattern, the status, the error code and the
  * Cloudflare data centre, plus how long the request took. Never an account, a
  * box, a member, an IP address, a path with ids in it, a header or a body
- * (SY-44). Without the binding nothing is written: it's off until Analytics
- * Engine is enabled on the Cloudflare account, then add to each environment in
- * wrangler.toml:
- *   [[env.production.analytics_engine_datasets]]
- *   binding = "METRICS"
- *   dataset = "wantsandwonts_requests"
- * and set "metrics": true in .github/prod-expectations.json.
+ * (SY-44). Without the binding (local runs, tests) nothing is written.
  *
  * Read them with the SQL API, e.g.
  *   SELECT blob1 AS route, double1 AS status, blob2 AS code, SUM(_sample_interval) AS requests

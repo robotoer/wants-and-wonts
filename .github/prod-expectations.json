@@ -4,5 +4,5 @@
   "webPush": true,
   "fcm": false,
   "billing": { "keySet": true, "webhookSet": true, "mode": "live" },
-  "metrics": false
+  "metrics": true
 }

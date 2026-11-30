@@ -93,6 +93,11 @@ MANAGED_PAYMENTS = "true"
 # without it the coach answers 503 coach_unavailable and the app uses the built-in prompts.
 COACH_ENABLED = "true"
 
+# Request counters (src/metrics.ts): route, status, error code and data centre only.
+[[env.test.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "wantsandwonts_test_requests"
+
 [[env.test.d1_databases]]
 binding = "DB"
 database_name = "menu-sync-test"
@@ -142,6 +147,11 @@ MANAGED_PAYMENTS = "true"
 # The AI coach for supporters (docs/spec/coach.md), with the default model and
 # limits. It also needs the OPENROUTER_API_KEY secret (see "Before switching it on").
 COACH_ENABLED = "true"
+
+# Request counters (src/metrics.ts): route, status, error code and data centre only.
+[[env.production.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "wantsandwonts_requests"
 
 [[env.production.d1_databases]]
 binding = "DB"
