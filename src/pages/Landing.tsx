@@ -77,6 +77,7 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
       <section className="landing-section" aria-labelledby="resources">
         <h2 id="resources">Worksheets and resources</h2>
         <div className="landing-actions">
+          <a className="button" href="/relationship-menu/">Relationship menu templates</a>
           <a className="button" href="/polyamory-agreements-worksheet/">Polyamory agreements worksheet</a>
           <a className="button" href="/for-therapists/">For therapists</a>
         </div>

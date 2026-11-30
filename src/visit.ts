@@ -23,6 +23,7 @@ export type Via =
   | "search"
   | "ai_assistant"
   | "referral"
+  | "resource_page"
   | "direct";
 
 /** Events that get `via` (the steps of the share loop and becoming a supporter). */
@@ -45,6 +46,13 @@ const SEARCH_HOSTS =
   /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org|search\.brave\.com|startpage\.com|kagi\.com|yandex\.[a-z.]+|baidu\.com|qwant\.com)$/;
 
 type Place = { pathname: string; search: string; hash: string; origin: string };
+
+/**
+ * This site's static pages (the relationship menu guide, the worksheet, the page
+ * for therapists). They load no analytics, so a visit that reaches the app from
+ * one is named after them instead of looking "direct".
+ */
+const RESOURCE_PAGES = ["/relationship-menu/", "/polyamory-agreements-worksheet/", "/for-therapists/"];
 
 /** The `utm_*` tags worth keeping, as a query string ("" if none). */
 export const campaignQuery = (search: string): string => {
@@ -82,7 +90,16 @@ export const viaOf = (place: Place, referrer: string): Via => {
   if (place.pathname === "/pair") return "pairing";
   if (campaignQuery(place.search)) return "campaign";
   const host = hostOf(referrer);
-  if (!host || referrer.startsWith(place.origin)) return "direct";
+  if (host && referrer.startsWith(place.origin)) {
+    let path = "";
+    try {
+      path = new URL(referrer).pathname;
+    } catch {
+      // Unreadable: treated as direct below.
+    }
+    return RESOURCE_PAGES.includes(path) ? "resource_page" : "direct";
+  }
+  if (!host) return "direct";
   if (AI_HOSTS.test(host)) return "ai_assistant";
   if (SEARCH_HOSTS.test(host)) return "search";
   return "referral";

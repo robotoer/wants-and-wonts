@@ -76,3 +76,21 @@ test("the worksheet offers a way back when browser storage is blocked", async ({
   await page.getByRole("link", { name: "Browse menu templates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pick a starting point" })).toBeVisible();
 });
+
+test("the relationship menu guide explains it, and every template link opens that template", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('a[href="/relationship-menu/"]').first().click();
+  await expect(page).toHaveURL(/\/relationship-menu\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Relationship menu: a free template and examples");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://wantsandwonts.com/relationship-menu/");
+
+  const templates = page.locator("section").filter({ has: page.getByRole("heading", { name: "Free relationship menu templates" }) });
+  const links = templates.getByRole("link");
+  await expect(links).toHaveCount(9);
+  const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
+  for (const href of hrefs) expect(href).toMatch(/^\/menu\?template=[a-z-]+$/);
+
+  await templates.getByRole("link", { name: "Early dating" }).click();
+  await expect(page).toHaveURL(/\/menu/);
+  await expect(page.locator(".menu-item").first()).toBeVisible();
+});

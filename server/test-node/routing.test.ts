@@ -82,7 +82,7 @@ for (const env of [undefined, "test", "production"]) {
     });
 
     it("keeps the canonical public pages indexable and suppresses preview URLs", async () => {
-      for (const path of ["/", "/index.html", "/polyamory-agreements-worksheet/", "/for-therapists/", "/robots.txt", "/no/such/page"]) {
+      for (const path of ["/", "/index.html", "/relationship-menu/", "/polyamory-agreements-worksheet/", "/for-therapists/", "/robots.txt", "/no/such/page"]) {
         const response = await server.fetch(`https://wantsandwonts.com${path}`, { headers: NAVIGATE });
         expect(response.status, path).toBe(200);
         expect(response.headers.has("x-robots-tag"), path).toBe(false);
