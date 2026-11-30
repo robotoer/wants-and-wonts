@@ -27,6 +27,23 @@ const gtagCalls = (page: Page) =>
   );
 
 test.describe("Analytics (PR-2)", () => {
+  test("keeps plain campaign tags on the first page view, and nothing else from the address", async ({ page }) => {
+    await page.goto(
+      `/?utm_source=reddit&utm_campaign=poly-launch&utm_term=${SECRET}&utm_content=${encodeURIComponent(`${SECRET} words`)}&encoded=${SECRET}`
+    );
+    await page.getByRole("link", { name: /Start a menu/ }).click();
+    await expect(page.getByRole("heading", { name: "Pick a starting point" })).toBeVisible();
+    const calls = await gtagCalls(page);
+    const locations = calls
+      .map((c) => JSON.parse(c))
+      .filter((c) => c[0] === "config" || (c[0] === "event" && c[1] === "page_view") || c[0] === "set")
+      .map((c) => (c[2] ?? c[1])?.page_location as string | undefined)
+      .filter(Boolean);
+    expect(locations[0]).toMatch(/\/\?utm_source=reddit&utm_campaign=poly-launch$/);
+    expect(locations).toContainEqual(expect.stringMatching(/\/menu$/));
+    expect(calls.join("\n")).not.toContain(SECRET);
+  });
+
   test("tracks what people do, and never sends menu text, names, notes or links", async ({ page }) => {
     // window.dataLayer starts empty on every full page load: collect before leaving.
     const calls: string[] = [];
@@ -130,7 +147,8 @@ test.describe("Analytics (PR-2)", () => {
       has_person: true,
       item_count: 4,
     });
-    expect(sent.find((e) => e.name === "link_copied")!.params).toEqual({ link_type: "template" });
+    // The visit began on a shared menu link with answers (src/visit.ts).
+    expect(sent.find((e) => e.name === "link_copied")!.params).toEqual({ link_type: "template", via: "menu_link" });
     // (The dev server's StrictMode can send it twice; production builds send it once.)
     expect(paramsOf("comparison_shown")).toEqual(
       expect.arrayContaining([

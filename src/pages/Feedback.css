@@ -1,0 +1,60 @@
+/* "Report a problem or suggest something" (src/pages/Feedback.tsx). */
+.feedback-page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+}
+.feedback-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.feedback-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.feedback-kinds legend {
+  margin-bottom: 0.5rem;
+}
+.feedback-kinds label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+.feedback-message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+.feedback-message textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+}
+.feedback-private,
+.feedback-details {
+  margin: 0;
+  color: var(--c-mist);
+}
+.feedback-error {
+  color: var(--c-yellow);
+}
+
+/* The small link at the bottom of every page (App.tsx). */
+.app-footer {
+  padding: 1.5rem 1rem 2rem;
+  text-align: center;
+  font-size: 1rem;
+}
+@media print {
+  .app-footer {
+    display: none;
+  }
+}

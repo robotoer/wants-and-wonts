@@ -251,7 +251,7 @@ describe("SupportPage", () => {
       await flush(CONFIRM_BACKOFF_MS[0]);
       expect(sync.refreshAccount).toHaveBeenCalledTimes(2);
       expect(notice).toHaveTextContent("Thank you, you're a supporter!");
-      expect(sent("checkout_completed")).toEqual([["checkout_completed", { amount_usd: 24, plan: "yearly" }]]);
+      expect(sent("checkout_completed")).toEqual([["checkout_completed", { amount_usd: 24, plan: "yearly", via: "direct" }]]);
       expect(sessionStorage.getItem(CHECKOUT_PLAN_KEY)).toBeNull();
 
       // Then: save the sync code.
@@ -297,7 +297,7 @@ describe("SupportPage", () => {
       expect(notice).toHaveTextContent("Waiting for Stripe to confirm…");
       await flush();
       expect(notice).toHaveTextContent("Thank you, you're a supporter!");
-      expect(sent("checkout_completed")).toEqual([["checkout_completed", { amount_usd: 30, plan: "lifetime" }]]);
+      expect(sent("checkout_completed")).toEqual([["checkout_completed", { amount_usd: 30, plan: "lifetime", via: "direct" }]]);
     });
 
     it("keeps asking through errors", async () => {
@@ -478,7 +478,8 @@ describe("SupportPage", () => {
       );
       for (const [name, params] of events()) {
         if (name === "support_viewed") continue;
-        expect(Object.keys(params as object).sort()).toEqual(["amount_usd", "plan"]);
+        // checkout_completed also says how the visit began (a fixed word, src/visit.ts).
+        expect(Object.keys(params as object).filter((k) => k !== "via").sort()).toEqual(["amount_usd", "plan"]);
       }
       expect(JSON.stringify(gtag.mock.calls)).not.toMatch(/stripe|https?:|cs_test|secret|abandon/i);
     });

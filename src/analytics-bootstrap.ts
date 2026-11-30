@@ -1,4 +1,5 @@
 import { isGiftPath } from "./sync/gift-link";
+import { currentCampaign, startVisit } from "./visit";
 
 /** Installs the site's Google tag after private link fragments have been removed. */
 export const startAnalytics = (): void => {
@@ -9,10 +10,14 @@ export const startAnalytics = (): void => {
   };
   window.gtag("js", new Date());
 
-  // Menu URLs contain answers. Send only the path, with no automatic page views.
+  // How this visit began (src/visit.ts), worked out before anything rewrites the address.
+  startVisit();
+
+  // Menu URLs contain answers. Send only the path (plus any plain campaign tags),
+  // with no automatic page views.
   const config: Gtag.ConfigParams & { page_referrer?: string; debug_mode?: boolean } = {
     send_page_view: false,
-    page_location: location.origin + location.pathname,
+    page_location: location.origin + location.pathname + currentCampaign(),
     page_referrer: document.referrer ? document.referrer.split(/[?#]/)[0] : undefined,
   };
   try {
