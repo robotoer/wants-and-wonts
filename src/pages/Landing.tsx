@@ -195,8 +195,8 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
         <h2 id="privacy">Where does my menu go?</h2>
         <ul className="landing-list">
           <li>
-            There's no account and no server database. Your menus are saved in this
-            browser, on this device, and show up under <Link to="/library">Library</Link>.
+            Menus are saved in this browser by default and show up under{" "}
+            <Link to="/library">Library</Link>. You don't need an account to create or compare them.
           </li>
           <li>
             A link contains the whole menu, so <strong>anyone with a menu link can read
@@ -241,12 +241,11 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
       <section className="landing-section" aria-labelledby="support">
         <h2 id="support">Free, private, and kept that way by supporters</h2>
         <p>
-          No ads and no accounts, and your menus never leave your browser unless you
-          share them. If Wants &amp; Won'ts helps you, you can{" "}
+          If Wants &amp; Won'ts helps you, you can{" "}
           <Link to="/support" state={{ supportFrom: "landing" }}>
             support the project
           </Link>
-          . Supporters will get encrypted sync between devices as thanks.
+          . Supporters can turn on end-to-end encrypted sync between devices.
         </p>
       </section>
       )}

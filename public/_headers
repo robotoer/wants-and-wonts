@@ -1,0 +1,35 @@
+# The SPA fallback also serves private share links and unknown paths.
+# Allow crawling so search engines can see the indexing directive.
+/*
+  X-Robots-Tag: noindex, nofollow
+
+/
+  ! X-Robots-Tag
+/polyamory-agreements-worksheet
+  ! X-Robots-Tag
+/polyamory-agreements-worksheet/
+  ! X-Robots-Tag
+/for-therapists
+  ! X-Robots-Tag
+/for-therapists/
+  ! X-Robots-Tag
+
+/robots.txt
+  ! X-Robots-Tag
+/sitemap.xml
+  ! X-Robots-Tag
+/llms.txt
+  ! X-Robots-Tag
+/assets/*
+  ! X-Robots-Tag
+/favicon.ico
+  ! X-Robots-Tag
+/favicon.svg
+  ! X-Robots-Tag
+/og-image.png
+  ! X-Robots-Tag
+
+# Keep staging and pull-request previews out of search.
+https://:worker.:account.workers.dev/*
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow

@@ -1,34 +1,40 @@
 # Wants & Won'ts
 
-> Wants & Won'ts (https://wantsandwonts.com; formerly Relationship Menu at relationship-menu.vercel.app) is a free web app for building a "relationship menu": a list of things a relationship could include (communication, affection, commitment, living arrangements, other partners and so on). Each person marks every item Must have, Like to have, Maybe or Off limits; then partners compare answers side by side. There are no accounts and no server database: menus are saved in the browser, and a share link carries the whole menu inside the URL.
+> Wants & Won'ts is a free tool for creating relationship menus and comparing answers. A relationship menu lists things a relationship could include, such as time together, affection, living arrangements, or other partners. Each person fills out a copy so they can see where their wants, boundaries, and expectations match or differ.
 
-Typical use: one person builds a menu (often from a template), sends the template link (items with no answers) to a partner or friend, each fills it in privately, they swap menu links (with answers), and paste both into Compare to see agreements and conflicts.
+Creating and comparing menus requires no account. Start with a blank menu or a template, such as Relationship Anarchy Smorgasbord, Polyamory & Open Agreements, Close Friendship, or a non-escalator relationship menu. Each person can choose Must have, Like to have, Maybe, Soft no, or Off limits for each item.
 
-## Pages
+Send an unanswered template so others can fill it out independently. Swap completed menu links and open Compare to see answers side by side. Talk it through offers prompts for discussing differences and keeping notes.
 
-- [Home](https://wantsandwonts.com/): What a relationship menu is, why to use one, how the app works, and what each link is for.
-- [New menu](https://wantsandwonts.com/menu): Editor. An empty menu offers templates: Romantic Relationship Starter, Relationship Anarchy Smorgasbord, Polyamory & Open Agreements, Close Friendship, Early Dating, and Co-living & Practical Partnership. Keyboard controls: press ? in the editor.
-- [Library](https://wantsandwonts.com/library): Menus saved in this browser, with who each is for, item counts, progress and dates. "Export all menus" saves a backup text file with each menu's title and menu link, made in the browser and never uploaded.
-- [Compare](https://wantsandwonts.com/compare): Paste two or more menu links or slugs, press Compare, and filter by Agree, All want, Conflicts, Talk about it, Unanswered or Not on every menu.
+## Public resources
 
-## Link format
+- [Home](https://wantsandwonts.com/): What a relationship menu is and how to use one.
+- [Free polyamory agreements worksheet](https://wantsandwonts.com/polyamory-agreements-worksheet/): A starter exercise for discussing practical agreements and boundaries, with a comparison example.
+- [For therapists](https://wantsandwonts.com/for-therapists/): How to share a relationship menu with clients as an optional take-home worksheet.
 
-A menu link is `https://wantsandwonts.com/menu?encoded=<slug>` (URL-encode the slug). A compare link repeats the parameter: `/compare?encoded=<slug1>&encoded=<slug2>`. Links on the old address, `https://relationship-menu.vercel.app/…`, still work: they forward to the same path on the new one, and Compare accepts either.
+## Tools
 
-A slug is `<title>:<menu>` or `<title>:<menu>:<person>`, where each part is `base64(zlib_deflate(utf8(JSON)))` (standard base64 with padding; the same as pako `deflate` in JavaScript or Python `base64.b64encode(zlib.compress(json.dumps(x).encode()))`).
-
-- `title`: a JSON string, e.g. `"Our menu"`.
-- `menu`: a JSON object mapping group name to a list of items: `{"Communication": [{"item": "Daily check-ins", "value": "must-have"}, {"item": "Calling each other pet names"}]}`. `value` is one of `must-have`, `like-to-have`, `maybe`, `off-limits`, or omitted for no answer. An item may also have a `note` (text, up to 280 characters), e.g. `{"item": "Sleeping over", "value": "maybe", "note": "weekends only"}`.
-- `person` (optional, menu links only): `{"name": "Sam", "pronouns": "they/them", "note": "..."}`.
-
-A template link is the same menu with every `value` and `note` removed and no `person` part. Items are matched across menus by their text, ignoring case and extra spaces, so menus don't need identical items to be compared.
+- [Start a menu](https://wantsandwonts.com/menu): Pick a template or create your own.
+- [Compare menus](https://wantsandwonts.com/compare): Open or paste two or more completed menu links to compare answers.
 
 ## Privacy
 
-- Anyone with a menu link can read the answers in it; template links contain no answers.
-- Opening a link saves a copy in that browser's Library. It never overwrites a different menu with the same title; the copy gets a new name instead.
-- Analytics receive page paths only, never the `encoded` query string.
+- Menus are saved on the device in the browser by default. Optional supporter sync encrypts menus on the device before upload.
+- A completed menu link includes answers, notes, and any person details included in the menu. Anyone with the link can read its contents. Template links contain the questions without answers, notes, or person details.
+- The app sends page paths to analytics without the encoded menu data.
+
+## Link format
+
+A menu link is `https://wantsandwonts.com/menu?encoded=<slug>` (URL-encode the slug). A compare link repeats the parameter: `/compare?encoded=<slug1>&encoded=<slug2>`. Links on the previous address, `https://relationship-menu.vercel.app/`, continue to work.
+
+A slug is `<title>:<menu>` or `<title>:<menu>:<person>`. Each part is `base64(zlib_deflate(utf8(JSON)))` (standard base64 with padding).
+
+- `title`: A JSON string, such as `"Our menu"`.
+- `menu`: A JSON object mapping group names to lists of items, such as `{"Communication":[{"item":"Daily check-ins","value":"must-have"}]}`. Values are `must-have`, `like-to-have`, `maybe`, `soft-no`, and `off-limits`. Omit `value` for an unanswered item. Each item can have a `note` of up to 280 characters.
+- `person` (optional for completed menu links): An object with optional `name`, `pronouns`, and `note` fields.
+
+A template link omits `value` and `note` from each item and omits the `person` part.
 
 ## Optional
 
-- [Source code](https://github.com/robotoer/relationship-menu): React + TypeScript app. Menus are stored in the browser's localStorage; there is no server database.
+- [Source code](https://github.com/robotoer/wants-and-wonts): The open-source React and TypeScript app.
