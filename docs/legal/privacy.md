@@ -10,7 +10,8 @@
 - If you're a supporter and turn on sync, menus are encrypted on your device first. We can't read them.
 - A menu link contains the menu. Anyone who gets the link can read it, and our web host receives it when the link is opened.
 - We count how the app is used with Google Analytics. We never send it what you write.
-- Our server stores no email address and no name.
+- You can choose to send a prompt suggestion for private review. We may edit and publish the wording in a template.
+- Our server stores no account email address or name.
 - We don't show ads and we don't sell your data.
 
 ## Who we are
@@ -62,6 +63,10 @@ The server does **not** store your email, your name, your card, or any menu text
 
 **What the server could do:** delete or withhold its copies, or give a new device an older version. It can't change a menu or fake a deletion without your devices noticing, and it can't delete menus stored on your devices.
 
+### Prompt suggestions
+
+If you use the optional suggestion form, our server stores the prompt you typed and the time you sent it. The form sends only that prompt. It works without an account and has no connection to your saved menus or analytics. Our team can read the suggestion for review and may edit and publish it in the app and its open-source repository. Please leave out names and personal details.
+
 ### One limit you should know
 
 Like any web app that encrypts in the browser, you rely on the app code we serve. If our hosting or build process were compromised, changed code could read your menus or sync code on your device.
@@ -88,7 +93,7 @@ They handle this data under their own privacy policies: `[FILL IN: links to Stri
 
 ### Cloudflare (hosting and sync)
 
-Cloudflare serves the app and runs the sync server. Like any host, it sees your IP address, your rough location from it, and the timing and size of requests, including when your device syncs. It can also see page addresses, including menu links (see above). Our server uses IP addresses (when a pairing link is opened) and account ids (on other requests) to limit abusive traffic. It never writes IP addresses to our logs or database, and never writes account ids to logs.
+Cloudflare serves the app and runs the sync server. Like any host, it sees your IP address, your rough location from it, and the timing and size of requests, including when your device syncs. It can also see page addresses, including menu links (see above). Our server uses IP addresses for requests such as opening a pairing link or submitting a prompt suggestion, and account ids on signed requests, to limit abusive traffic. It never writes IP addresses to our logs or database, and never writes account ids to logs.
 
 `[FILL IN: where the D1 database is located.]` Cloudflare's privacy policy: `[FILL IN: link]`.
 
@@ -150,6 +155,7 @@ Cloudflare, Vercel, Google and Stripe keep their own records under their own pol
 | Deleted menus | An encrypted "this was deleted" record is kept for 180 days so your other devices learn of it, then removed |
 | Pairing records | The encrypted code is removed when first read. The link stops working after 10 minutes. What's left is removed by a daily clean-up about a day after expiry. |
 | Stripe message ids | 30 days |
+| Prompt suggestions | Removed from the review queue by the daily cleanup after 30 days. Wording published in a template is public. |
 | Analytics | `[FILL IN: retention set in Google Analytics]` |
 | Payment records | Kept by Stripe and Link as their legal duties require |
 

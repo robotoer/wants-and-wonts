@@ -244,6 +244,36 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--c-white);
 }
+.template-suggestion {
+  max-width: 36rem;
+  margin-top: 1.25rem;
+}
+.template-suggestion summary {
+  padding: 0.4rem 0;
+  color: var(--c-cyan);
+}
+.template-suggestion form {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.template-suggestion p {
+  margin: 0;
+}
+.template-suggestion textarea {
+  width: 100%;
+  resize: vertical;
+}
+.template-suggestion-permission {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.template-suggestion-permission input {
+  min-height: auto;
+  margin: 0;
+}
 
 /* ---- Ready-made group adder ---- */
 .group-adder {

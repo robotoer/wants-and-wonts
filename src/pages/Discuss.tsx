@@ -45,6 +45,8 @@ import type { Live } from "../live/useLive";
 
 type View = { kind: "intro" } | { kind: "topic"; part: number; index: number } | { kind: "summary" };
 
+const WORKSHEET_URL = "https://wantsandwonts.com/polyamory-agreements-worksheet/";
+
 /** A newer version of one of the compared menus, saved in this browser (CV-7). */
 export type MenuUpdate = { index: number; name: string; slug: string };
 
@@ -95,6 +97,7 @@ export const DiscussPage = ({
 }) => {
   const [view, setView] = useState<View>({ kind: "intro" });
   const [copied, setCopied] = useState<"summary" | "link" | null>(null);
+  const [worksheetShareStatus, setWorksheetShareStatus] = useState<"copied" | "manual" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const record = conversation;
 
@@ -422,6 +425,24 @@ export const DiscussPage = ({
 
   if (view.kind === "summary") {
     const summary = conversationSummary({ ...conversation, parts: plan }, agenda, names);
+    const shareWorksheet = async () => {
+      const { shareText, copyText } = platform();
+      setWorksheetShareStatus(null);
+      if (shareText) {
+        try {
+          await shareText({ title: "Free polyamory agreements worksheet", text: WORKSHEET_URL });
+          return;
+        } catch {
+          // The platform reports a cancellation without throwing. Try copying if sharing couldn't open.
+        }
+      }
+      try {
+        await copyText(WORKSHEET_URL);
+        setWorksheetShareStatus("copied");
+      } catch {
+        setWorksheetShareStatus("manual");
+      }
+    };
     const download = () => {
       const file = new File([summary], "relationship-menu-discussion.md", { type: "text/markdown" });
       void platform()
@@ -516,6 +537,22 @@ export const DiscussPage = ({
           <Link className="button" to={compareLink}>
             Back to the comparison
           </Link>
+        </div>
+        <div className="discuss-actions">
+          <button type="button" onClick={shareWorksheet}>
+            Share the free worksheet
+          </button>
+          <div role="status">
+            {worksheetShareStatus === "copied" && "Worksheet link copied."}
+            {worksheetShareStatus === "manual" && (
+              <>
+                <a href={WORKSHEET_URL} target="_blank" rel="noreferrer">
+                  Open the worksheet
+                </a>{" "}
+                to copy its link.
+              </>
+            )}
+          </div>
         </div>
         <SafetyNote />
       </div>

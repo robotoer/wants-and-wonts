@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { CoachError } from "../coach";
 import { encodeMenuSlug } from "../compare-slug";
 import { Conversation, loadConversation, newConversation, saveConversation } from "../conversation";
+import { resetPlatform, setPlatform } from "../platform";
 import { DiscussPage } from "./Discuss";
 
 const MENUS = [
@@ -133,6 +134,56 @@ describe("DiscussPage (DS-1..DS-8)", () => {
     await screen.findByRole("button", { name: "Copied!" });
     expect(writeText.mock.calls[0][0]).toContain("## Agreed");
     expect(writeText.mock.calls[0][0]).toContain("**Kissing**");
+  });
+
+  describe("sharing the public worksheet", () => {
+    const publicUrl = "https://wantsandwonts.com/polyamory-agreements-worksheet/";
+    const shareButton = { name: "Share the free worksheet" };
+    afterEach(resetPlatform);
+
+    const openSummary = () => {
+      renderPage();
+      expect(screen.queryByRole("button", shareButton)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "▶ Start" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "What came up?" }), {
+        target: { value: "Private discussion note" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    };
+
+    it.each([true, false])("passes only the public URL to native sharing (completed: %s)", async (completed) => {
+      const shareText = vi.fn(async () => completed);
+      const copyText = vi.fn(async () => {});
+      setPlatform({ shareText, copyText, publicOrigin: "https://example.test" });
+      openSummary();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", shareButton));
+      });
+      expect(shareText).toHaveBeenCalledExactlyOnceWith({ title: "Free polyamory agreements worksheet", text: publicUrl });
+      expect(copyText).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])("copies the public URL when the share sheet is unusable (present: %s)", async (present) => {
+      const shareText = present ? vi.fn().mockRejectedValue(new Error("Share unavailable")) : null;
+      const copyText = vi.fn(async () => {});
+      setPlatform({ shareText, copyText });
+      openSummary();
+
+      fireEvent.click(screen.getByRole("button", shareButton));
+      expect(await screen.findByText("Worksheet link copied.")).toBeInTheDocument();
+      expect(copyText).toHaveBeenCalledExactlyOnceWith(publicUrl);
+    });
+
+    it("offers the canonical link when clipboard access fails", async () => {
+      setPlatform({ shareText: null, copyText: vi.fn().mockRejectedValue(new Error("Clipboard unavailable")) });
+      openSummary();
+
+      fireEvent.click(screen.getByRole("button", shareButton));
+      const link = await screen.findByRole("link", { name: "Open the worksheet" });
+      expect(link).toHaveAttribute("href", publicUrl);
+      expect(link).toHaveAttribute("rel", "noreferrer");
+    });
   });
 
   it("offers to continue where you left off (DS-6)", () => {

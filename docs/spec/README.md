@@ -409,6 +409,7 @@ The old address (relationship-menu.vercel.app) serves only a hand-off page, and 
 | PR-1 | No menu content leaves the browser except inside links the user copies and the backup file they export (SV-13), both of which go only where the user puts them. There is no server-side storage. | Review |
 | PR-2 | Analytics receive the page path (never the `?encoded=` query) and a fixed set of usage events ([`src/analytics.ts`](../../src/analytics.ts), listed in [`docs/analytics.md`](../analytics.md)). Event parameters are only template ids, link kinds, filter ids, counts and true/false: never titles, item or group text, notes, names, search queries or link contents. The types enforce this, and an e2e test drives the app with marker text and checks that none of it reaches analytics. | Test (e2e) + types |
 | PR-3 | The menu link includes answers, notes and person info and says so in the share dialog; the template link includes none of them. | [Property](../../src/__props__/links-keyboard-library.props.test.ts), Test |
+| PR-4 | The discussion summary can share the fixed public worksheet URL. The optional template-picker form sends only one manually typed prompt after the contributor agrees to private review and possible public reuse. Suggestions stay in a private queue for 30 days. | Test |
 
 ---
 

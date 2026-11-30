@@ -4,7 +4,7 @@ One Cloudflare Worker serves the whole site: the built app as static files, and,
 
 Static files never run Worker code: Cloudflare's asset router serves them, and any other path that isn't `/v1/*` gets the app's `index.html` (`[assets]` in `wrangler.toml`, HO-1). So the app costs nothing in Worker requests, and the API is on the app's own address, with no CORS (HO-2).
 
-The server never sees menu text: it stores opaque ciphertext, ids, versions and sizes. It holds no credentials either: requests are signed with an Ed25519 key derived from the sync code, and the account id is a hash of that key.
+Sync stores opaque ciphertext, IDs, versions and sizes. Sync requests are signed with an Ed25519 key derived from the sync code, and the account ID is a hash of that key.
 
 ## Run it
 
@@ -38,6 +38,17 @@ Use `--env test` to mint a gift for the deployed test site. To try the flow enti
 yarn wrangler d1 migrations apply menu-sync-test --env test --local
 yarn gift:create --env local
 ```
+
+## Review prompt suggestions
+
+The template picker can send one manually entered prompt for private review. The submission endpoint stores the prompt and when it arrived. The daily cleanup deletes submissions after 30 days. Review the queue from `server/` with Wrangler signed in to the project's Cloudflare account.
+
+```bash
+yarn wrangler d1 execute menu-sync-prod --env production --remote \
+  --command "SELECT id, prompt, datetime(created_at / 1000, 'unixepoch') AS submitted_at FROM template_suggestions ORDER BY id DESC LIMIT 50"
+```
+
+Review suggestions privately and remove identifying details from any wording you adapt for the public templates.
 
 ## Wire protocol
 

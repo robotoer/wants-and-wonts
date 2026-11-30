@@ -31,6 +31,7 @@ import { track } from "../analytics";
 import { Link } from "react-router-dom";
 import { useAfterSave } from "../persistence";
 import { HomeScreenHint } from "../components/HomeScreenHint";
+import { TemplateSuggestion } from "../components/TemplateSuggestion";
 import { platform } from "../platform";
 
 /** Where focus goes after an edit: a row, its text field, or its ▲/▼ (ED-23). */
@@ -596,6 +597,7 @@ export const MenuPage = ({
               </span>
             </button>
           </div>
+          {platform().kind === "web" && <TemplateSuggestion />}
         </section>
       )}
       <div className="menu-page" ref={pageRef} onKeyDown={onKeyDown}>
