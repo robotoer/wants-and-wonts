@@ -19,6 +19,9 @@ import { createSubscription, deleteSubscription, getPushKey } from "./notify";
 import { createPairing, takePairing } from "./pairing";
 import { COACH_LIMITS, handleCoach } from "./coach";
 import { SUGGESTION_BODY_BYTES, submitTemplateSuggestion } from "./template-suggestions";
+import { FEEDBACK_BODY_BYTES, submitFeedback } from "./feedback";
+import { recordRequest } from "./metrics";
+import { getStatus } from "./status";
 
 type Context = {
   env: Env;
@@ -58,6 +61,11 @@ const asMember = (member: Member | null): Member => {
 
 const ROUTES: Route[] = [
   { pattern: "GET /v1/health", method: "GET", path: /^\/v1\/health$/, maxBody: 0, auth: "none", handle: async () => text("ok") },
+  { pattern: "GET /v1/status", method: "GET", path: /^\/v1\/status$/, maxBody: 0, auth: "none", handle: async ({ env }) => getStatus(env) },
+  {
+    pattern: "POST /v1/feedback", method: "POST", path: /^\/v1\/feedback$/, maxBody: FEEDBACK_BODY_BYTES, auth: "none",
+    handle: ({ env, request, url }, body) => submitFeedback(env, request, url.origin, body),
+  },
   {
     pattern: "POST /v1/template-suggestions", method: "POST", path: /^\/v1\/template-suggestions$/, maxBody: SUGGESTION_BODY_BYTES, auth: "none",
     handle: ({ env, request, url }, body) => submitTemplateSuggestion(env, request, url.origin, body),
@@ -195,6 +203,24 @@ export const handleRequest = async (
   env: Env,
   ctx?: Pick<ExecutionContext, "waitUntil">
 ): Promise<Response> => {
+  const started = Date.now();
+  const { response, pattern, code } = await dispatch(request, env, ctx);
+  recordRequest(env, {
+    route: pattern,
+    status: response.status,
+    code,
+    ms: Date.now() - started,
+    colo: typeof (request.cf as { colo?: unknown } | undefined)?.colo === "string" ? (request.cf as { colo: string }).colo : "",
+  });
+  return response;
+};
+
+/** Finds and runs the route; returns the response with its pattern and error code (for metrics). */
+const dispatch = async (
+  request: Request,
+  env: Env,
+  ctx?: Pick<ExecutionContext, "waitUntil">
+): Promise<{ response: Response; pattern: string; code: string }> => {
   const url = new URL(request.url);
   const background: Background = (work) => {
     const settled = work.catch((error: unknown) => {
@@ -220,15 +246,16 @@ export const handleRequest = async (
       await enforce(env.RL_ACCOUNT, caller.accountId);
       if (route.auth === "sensitive") await enforce(env.RL_SENSITIVE, caller.accountId);
     }
-    return await route.handle({ env, request, url, params, background }, body, caller, member);
+    const response = await route.handle({ env, request, url, params, background }, body, caller, member);
+    return { response, pattern, code: "" };
   } catch (error) {
     if (error instanceof HttpError) {
       if (error.status >= 500 || error.status === 429) log({ route: pattern, status: error.status, code: error.code });
-      return errorResponse(error);
+      return { response: errorResponse(error), pattern, code: error.code };
     }
     // Only the error's class name: messages can carry values (SY-44).
     log({ route: pattern, status: 500, code: "internal", kind: error instanceof Error ? error.name : "unknown" });
-    return errorResponse(new HttpError(500, "internal"));
+    return { response: errorResponse(new HttpError(500, "internal")), pattern, code: "internal" };
   }
 };
 

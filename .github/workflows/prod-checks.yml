@@ -1,0 +1,64 @@
+# Checks production from outside every 30 minutes (scripts/prod-check.mjs).
+# - Something down (the site, the API, opening a menu link): opens one issue
+#   labelled prod-down, and closes it with a comment once it recovers.
+# - A feature not switched on as .github/prod-expectations.json says: the same,
+#   with the label prod-config.
+# An open issue is updated in place (no new notification); GitHub emails you
+# when one opens.
+name: Production checks
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: prod-checks
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check wantsandwonts.com
+    if: github.repository == 'robotoer/wants-and-wonts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --immutable
+      - run: npx playwright install --with-deps chromium
+      - name: Run the checks
+        run: node scripts/prod-check.mjs > report.json && cat report.json
+      - name: Open, update or close the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          sync_issue() {
+            local label="$1" title="$2" key="$3"
+            gh label create "$label" --color B60205 --description "Opened by the production checks" --force >/dev/null
+            local problems open
+            problems=$(jq -r --arg k "$key" '.[$k][]' report.json)
+            open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+            if [ -n "$problems" ]; then
+              body=$(printf '%s\n\n%s\n\nLast checked %s ([run](%s)). This issue closes itself when the checks pass.\n' \
+                "$title" "$(printf '%s\n' "$problems" | sed 's/^/- /')" "$(jq -r .at report.json)" "$RUN_URL")
+              if [ -n "$open" ]; then
+                gh issue edit "$open" --body "$body" >/dev/null
+              else
+                gh issue create --title "$title" --label "$label" --body "$body" >/dev/null
+              fi
+            elif [ -n "$open" ]; then
+              gh issue close "$open" --comment "Recovered: all checks passed at $(jq -r .at report.json) ([run]($RUN_URL))." >/dev/null
+            fi
+          }
+          sync_issue prod-down "Production is down or broken" down
+          sync_issue prod-config "Production settings differ from .github/prod-expectations.json" config

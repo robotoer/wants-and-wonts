@@ -35,6 +35,7 @@ import {
   track,
   trackOnce,
 } from "./analytics";
+import { currentCampaign, noteOpenedLink } from "./visit";
 import { SupportPage } from "./pages/Support";
 import { platform } from "./platform";
 import { TalkRoute } from "./pages/Talk";
@@ -51,6 +52,7 @@ import { sameMenuContent } from "./storage";
 import { isSupporter, useSync } from "./sync/context";
 import { useSyncRuntime } from "./providers/Sync";
 import { ImportPage } from "./pages/Import";
+import { FeedbackPage } from "./pages/Feedback";
 import { uniqueTitle } from "./menu-titles";
 import { importMenuFile } from "./import-menus";
 import { countByFilter } from "./compare-filters";
@@ -371,6 +373,7 @@ const WrappedMenuPage = () => {
         });
       } else if (raw.includes(":")) {
         // A full link (not a Library ID): someone shared it, or it's a bookmark.
+        noteOpenedLink(items.some((i) => i.value));
         track("shared_link_opened", {
           link_type: items.some((i) => i.value) ? "menu" : "template",
           has_person: !!opened.person,
@@ -803,16 +806,19 @@ export const App = () => {
     // Report the page path only. The query string holds the menu itself (including
     // the person's answers) and must never be sent to analytics.
     const page = window.location.origin + location.pathname;
+    // The first page view carries the visit's plain campaign tags, so GA can say
+    // which post or link brought it (src/visit.ts); later ones don't need them.
+    const campaign = previousPage.current === null ? currentCampaign() : "";
     // Every later event reports this page, not the one the app was first loaded on
     // (index.html's config). The first page keeps the referrer index.html set.
     const referrer = previousPage.current;
     window.gtag?.("set", {
-      page_location: page,
+      page_location: page + campaign,
       ...(referrer && referrer !== page ? { page_referrer: referrer } : {}),
     });
     window.gtag?.("event", "page_view", {
       page_path: location.pathname,
-      page_location: page,
+      page_location: page + campaign,
     });
     previousPage.current = page;
   }, [location.pathname]);
@@ -840,9 +846,18 @@ export const App = () => {
         <Route path="/pair" element={<PairPage />} />
         {platform().support && <Route path={GIFT_PATH} element={<GiftRoute />} />}
         <Route path="/import" element={<ImportPage />} />
+        {platform().kind === "web" && <Route path="/feedback" element={<FeedbackPage />} />}
         <Route path="/about" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {/* Testers' reports (src/pages/Feedback.tsx). Only on the website: it posts to its own server. */}
+      {platform().kind === "web" && location.pathname !== "/feedback" && (
+        <footer className="app-footer">
+          <Link to="/feedback" state={{ feedbackFrom: location.pathname }}>
+            Report a problem or suggest something
+          </Link>
+        </footer>
+      )}
     </div>
   );
 };

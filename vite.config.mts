@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // The build, for "Report a problem" (src/feedback.ts): the commit's short hash in CI, "dev" locally.
+  define: { __APP_VERSION__: JSON.stringify((process.env.GITHUB_SHA ?? "dev").slice(0, 7)) },
   input: {
     app: resolve(import.meta.dirname, "index.html"),
     worksheet: resolve(import.meta.dirname, "polyamory-agreements-worksheet/index.html"),

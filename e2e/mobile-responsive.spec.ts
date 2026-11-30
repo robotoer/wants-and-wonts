@@ -406,7 +406,8 @@ test.describe("Phone editing and comparing (320px)", () => {
 
   test("long item text wraps instead of being cut off, even at 320px", async ({ page }) => {
     await page.goto("/menu");
-    const templates = page.locator(".template-picker button").filter({ hasNotText: /blank/i });
+    // The template cards only (the picker also holds the suggestion form's button).
+    const templates = page.locator(".template-picker .template-card:not(.template-card-blank)");
     const count = await templates.count();
     expect(count).toBeGreaterThan(0);
     let wrapped = 0;

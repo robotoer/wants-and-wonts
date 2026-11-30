@@ -1,0 +1,8 @@
+{
+  "//": "What production should have switched on (GET /v1/status). Change a value when you switch a feature on or off; prod-checks.yml opens a prod-config issue while the live site differs.",
+  "coach": { "enabled": true, "keySet": true },
+  "webPush": true,
+  "fcm": false,
+  "billing": { "keySet": true, "webhookSet": true, "mode": "live" },
+  "metrics": false
+}

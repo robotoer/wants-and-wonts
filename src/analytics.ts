@@ -8,6 +8,8 @@
  * compiler rather than by review.
  */
 
+import { VIA_EVENTS, currentVia } from "./visit";
+
 import { FocusFilter } from "./compare-focus";
 import { LibrarySort } from "./library-info";
 
@@ -182,6 +184,7 @@ export type AnalyticsEvent =
   // Supporter sync (docs/spec/sync.md §9). Never account ids, codes, words, menu ids, Stripe ids or URLs (SY-75).
   | { name: "checkout_started"; params: { amount_usd: SupportAmount; plan: SupportPlan } }
   | { name: "checkout_completed"; params: { amount_usd: SupportAmount; plan: SupportPlan } }
+  | { name: "feedback_sent"; params: { kind: "problem" | "idea" | "other" } }
   | { name: "checkout_cancelled"; params: { amount_usd: SupportAmount; plan: SupportPlan } }
   | { name: "sync_enabled"; params: { how: "new" | "restored" } }
   | { name: "device_paired"; params: { method: "qr" | "words" } }
@@ -200,7 +203,9 @@ type ParamArgs<N extends EventName> = undefined extends ParamsOf<N> ? [] : [Para
 export const track = <N extends EventName>(name: N, ...params: ParamArgs<N>) => {
   try {
     const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag;
-    gtag?.("event", name, params[0] ?? {});
+    // The key steps of the share loop also say how this visit began (src/visit.ts).
+    const sent = VIA_EVENTS.includes(name) ? { ...(params[0] ?? {}), via: currentVia() } : (params[0] ?? {});
+    gtag?.("event", name, sent);
   } catch {
     // Analytics must never break the app.
   }
@@ -287,6 +292,9 @@ export const errorType = (error: unknown): ErrorType => {
 /** At most this many `app_error` events per page load, so an error loop can't flood GA. */
 const MAX_ERRORS_PER_PAGE = 5;
 let errorsSent = 0;
+/** The last uncaught error's fixed name, for "Report a problem" (src/feedback.ts). */
+let lastError: ErrorType | null = null;
+export const lastErrorType = (): ErrorType | null => lastError;
 const errorsSeen = new Set<string>();
 // Errors already reported, so one passed on by React to `reportError` isn't counted twice.
 const reported = new WeakSet<object>();
@@ -302,6 +310,7 @@ export const trackError = (error: unknown, source: ErrorSource) => {
       reported.add(error);
     }
     const type = errorType(error);
+    lastError = type;
     const key = `${source}:${type}`;
     if (errorsSeen.has(key) || errorsSent >= MAX_ERRORS_PER_PAGE) return;
     errorsSeen.add(key);
@@ -321,5 +330,6 @@ export const trackUncaughtErrors = (target: Window = window) => {
 /** For tests: forget which errors were reported. */
 export const resetErrorTracking = () => {
   errorsSent = 0;
+  lastError = null;
   errorsSeen.clear();
 };

@@ -140,11 +140,11 @@ test.describe("Support the project", () => {
     await expect(page.getByRole("link", { name: "Supporter" })).toHaveAttribute("href", "/sync");
 
     expect(recorded.filter((e) => e.name === "checkout_completed")).toEqual([
-      { name: "checkout_completed", params: { amount_usd: 12, plan: "yearly" } },
+      { name: "checkout_completed", params: { amount_usd: 12, plan: "yearly", via: "direct" } },
     ]);
     // SY-75: the checkout events carry the amount and plan, and nothing else.
     for (const event of recorded.filter((e) => e.name.startsWith("checkout_"))) {
-      expect(Object.keys(event.params).sort()).toEqual(["amount_usd", "plan"]);
+      expect(Object.keys(event.params).filter((k) => k !== "via").sort()).toEqual(["amount_usd", "plan"]);
     }
     expect(JSON.stringify(recorded.filter((e) => e.name.startsWith("checkout_")))).not.toMatch(/stripe|https?:|cs_test/i);
   });

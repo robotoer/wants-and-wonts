@@ -41,6 +41,8 @@ export interface Env {
    * answer 503 push_unavailable; web push is unaffected.
    */
   FCM_SERVICE_ACCOUNT?: string;
+  /** Request counters (metrics.ts). Optional: absent locally and in tests. */
+  METRICS?: AnalyticsEngineDataset;
   /** Tests only: overrides ROTATION_COMMIT_MS (accounts.ts). */
   ROTATION_COMMIT_MS?: string;
 }

@@ -69,7 +69,7 @@ describe("DiscussPage (DS-1..DS-8)", () => {
   it("goes through topics with answers, prompts, notes and an outcome, saved as you go (DS-4, DS-5)", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "▶ Start" }));
-    expect(gtag).toHaveBeenCalledWith("event", "discussion_started", { topic_count: 3, menu_count: 2, resumed: false });
+    expect(gtag).toHaveBeenCalledWith("event", "discussion_started", { topic_count: 3, menu_count: 2, resumed: false, via: "direct" });
 
     // Shared ground first.
     expect(screen.getByRole("heading", { level: 1, name: "Kissing" })).toBeInTheDocument();

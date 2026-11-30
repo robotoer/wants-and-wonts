@@ -25,7 +25,8 @@ describe("analytics", () => {
   it("sends events with their parameters", () => {
     track("link_copied", { link_type: "template" });
     track("note_added");
-    expect(gtag).toHaveBeenNthCalledWith(1, "event", "link_copied", { link_type: "template" });
+    // Steps of the share loop also say how the visit began (src/visit.ts).
+    expect(gtag).toHaveBeenNthCalledWith(1, "event", "link_copied", { link_type: "template", via: "direct" });
     expect(gtag).toHaveBeenNthCalledWith(2, "event", "note_added", {});
   });
 
