@@ -25,6 +25,8 @@ describe("how a visit began (via)", () => {
     expect(at("/", "https://gemini.google.com/app")).toBe("ai_assistant");
     expect(at("/", "https://www.reddit.com/r/polyamory/")).toBe("referral");
     expect(at("/", "https://wantsandwonts.com/library")).toBe("direct");
+    expect(at("/menu?template=early-dating", "https://wantsandwonts.com/relationship-menu/")).toBe("resource_page");
+    expect(at("/menu", "https://wantsandwonts.com/for-therapists/")).toBe("resource_page");
     expect(at("/", "")).toBe("direct");
     expect(at("/", "not a url")).toBe("direct");
     // A shared link wins over where it was posted.
