@@ -12,6 +12,8 @@ export default defineConfig({
     worksheet: resolve(import.meta.dirname, "polyamory-agreements-worksheet/index.html"),
     therapists: resolve(import.meta.dirname, "for-therapists/index.html"),
     relationshipMenu: resolve(import.meta.dirname, "relationship-menu/index.html"),
+    smorgasbord: resolve(import.meta.dirname, "relationship-anarchy-smorgasbord/index.html"),
+    nonEscalator: resolve(import.meta.dirname, "non-escalator-relationship/index.html"),
   },
   // The Worker serves this folder as static files (server/wrangler.toml, HO-1).
   build: { outDir: "build" },

@@ -94,3 +94,28 @@ test("the relationship menu guide explains it, and every template link opens tha
   await expect(page).toHaveURL(/\/menu/);
   await expect(page.locator(".menu-item").first()).toBeVisible();
 });
+
+for (const guide of [
+  {
+    path: "/relationship-anarchy-smorgasbord/",
+    heading: "Relationship anarchy smorgasbord: fill it in, then compare",
+    start: "Fill in the smorgasbord",
+  },
+  {
+    path: "/non-escalator-relationship/",
+    heading: "Non-escalator relationships: choose each step on its own",
+    start: "Start a non-escalator menu",
+  },
+]) {
+  test(`the ${guide.path} guide is linked from the relationship menu guide and opens its template`, async ({ page }) => {
+    await page.goto("/relationship-menu/");
+    await page.locator("main").locator(`a[href="${guide.path}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${guide.path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(guide.heading);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://wantsandwonts.com${guide.path}`);
+
+    await page.getByRole("link", { name: guide.start, exact: true }).click();
+    await expect(page).toHaveURL(/\/menu/);
+    await expect(page.locator(".menu-item").first()).toBeVisible();
+  });
+}
