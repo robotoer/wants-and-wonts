@@ -96,6 +96,7 @@ GA only shows event parameters in reports after they're registered.
    - `button_id`, `edit_kind`, `error_type`, `error_source`, `metric_name`, `from`, `plan`
    - `how`, `method` (supporter sync: how sync was turned on, and how a device joined)
    - `setting` (which conversation setting was changed)
+   - `via` (what brought the visit, from [`src/visit.ts`](../src/visit.ts): `template_link`, `menu_link`, `compare_link`, `conversation_link`, `live_invite`, `gift`, `pairing`, `campaign`, `search`, `ai_assistant`, `referral`, `resource_page`, `direct`). It's added to `menu_progress`, `link_copied`, `native_share_used`, `comparison_shown`, `discussion_started`, `conversation_saved` and `checkout_completed`, so you can see whether people who came from an ad, a search or a shared link go on to finish, share and compare.
 
    Then, on the **Custom metrics** tab, add `item_count`, `menu_count`, `conflict_count`, `metric_value` and `amount_usd` (unit: Standard).
 
@@ -116,5 +117,9 @@ GA only shows event parameters in reports after they're registered.
 5. **Answer "where are all these users coming from?"** In **Reports → Acquisition → Traffic acquisition**, look at *Session source / medium*. Then compare that with `shared_link_opened` in **Reports → Engagement → Events**. A big share of `shared_link_opened` means growth is word of mouth (people sending links). Sudden traffic from one referrer usually means the site was posted somewhere.
 
 6. **Check events as they arrive.** On https://wantsandwonts.com (the only site that reports), in your own browser's console, run `localStorage.analytics_debug = "1"` and reload. Your events then show up live in **Admin → Data display → DebugView**. Remove the flag with `localStorage.removeItem("analytics_debug")`.
+
+7. **Search from Google.** The Search Console domain property `wantsandwonts.com` is linked (**Admin → Product links → Search Console links**). Its reports are under **Reports → Search Console**: *Queries* (what people searched before clicking) and *Google organic search traffic* (landing pages). The resource pages (`/relationship-menu/`, `/polyamory-agreements-worksheet/`, `/for-therapists/`) load no analytics, so for them only Search Console's clicks, impressions and positions exist; a visit that goes on into the app has `via` = `resource_page`.
+
+8. **Keep the tag's settings as they are.** In **Admin → Data streams → the web stream → Configure tag settings**: `stripe.com` is listed under unwanted referrals, so coming back from Checkout doesn't start a new session credited to Stripe, and "Allow user-provided data capabilities" stays off (it scans pages for emails, phone numbers, names and addresses). In **Admin → Data collection**, Google signals and user-provided data collection stay off.
 
 Registered dimensions only fill in from the moment they're created, so do step 1 first.

@@ -43,6 +43,10 @@
   X-Robots-Tag: noindex, nofollow
 /about/
   X-Robots-Tag: noindex, nofollow
+/feedback
+  X-Robots-Tag: noindex, nofollow
+/feedback/
+  X-Robots-Tag: noindex, nofollow
 
 # Keep staging and pull-request previews out of search.
 https://:worker.:account.workers.dev/*
