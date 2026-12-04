@@ -9,6 +9,8 @@ import { MENU_TEMPLATES } from "../templates";
 import { LandingButton, track } from "../analytics";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { platform } from "../platform";
+import { ZONES, Zone } from "../compare-focus";
+import { OUTCOMES, Outcome } from "../discussion";
 
 /** Analytics: which landing page button was used. */
 const clicked = (button_id: LandingButton) => () => track("landing_button_clicked", { button_id });
@@ -20,6 +22,18 @@ const ANSWERS: { className: string; label: string; meaning: string }[] = [
   { className: "soft-no", label: "Soft no", meaning: "Not something I want, but not a line I'd draw." },
   { className: "off-limits", label: "Off limits", meaning: "Not for me." },
 ];
+
+/** An example "Where you stand" summary, worded with the compare page's own labels. */
+const EXAMPLE_ZONES: { zone: Zone; count: number }[] = [
+  { zone: "conflict", count: 2 },
+  { zone: "talk", count: 5 },
+  { zone: "aligned", count: 14 },
+];
+const zoneLabel = (zone: Zone) => ZONES.find((z) => z.id === zone)?.label ?? zone;
+
+/** Where a topic can land in Talk it through (a few of the real outcomes). */
+const EXAMPLE_OUTCOMES: Outcome[] = ["agreed", "compromise", "revisit"];
+const outcomeLabel = (outcome: Outcome) => OUTCOMES.find((o) => o.id === outcome)?.label ?? outcome;
 
 /** A row of colored blocks, like a comparison row, used as decoration. */
 const PixelRow = ({ cells, label }: { cells: string[]; label: string }) => (
@@ -74,6 +88,40 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
         </div>
       </section>
 
+      <section className="landing-section" aria-labelledby="after">
+        <h2 id="after">After you both answer</h2>
+        <div className="landing-cards landing-payoff">
+          <article className="landing-card">
+            <h3>See where you stand</h3>
+            <p>
+              Compare sorts every item for you: conflicts first, then things to talk
+              about, then what you already agree on.
+            </p>
+            <ul className="landing-chips" aria-label="Example comparison">
+              {EXAMPLE_ZONES.map(({ zone, count }) => (
+                <li key={zone} className={`landing-chip zone-${zone}`}>
+                  <strong>{count}</strong> {zoneLabel(zone)}
+                </li>
+              ))}
+            </ul>
+          </article>
+          <article className="landing-card">
+            <h3>Talk it through</h3>
+            <p>
+              Go through the differences one at a time, easiest first, with prompts
+              for each and a summary you both keep.
+            </p>
+            <ul className="landing-chips" aria-label="Where a topic can land">
+              {EXAMPLE_OUTCOMES.map((outcome) => (
+                <li key={outcome} className={`landing-chip outcome-${outcome}`}>
+                  {outcomeLabel(outcome)}
+                </li>
+              ))}
+            </ul>
+          </article>
+        </div>
+      </section>
+
       <section className="landing-section" aria-labelledby="resources">
         <h2 id="resources">Worksheets and resources</h2>
         <div className="landing-actions">
@@ -99,13 +147,6 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
             <p>
               Each person fills in their own copy privately, without being swayed by
               the other's answers. It's easier to be honest that way.
-            </p>
-          </article>
-          <article className="landing-card">
-            <h3>See it side by side</h3>
-            <p>
-              The compare view lines your answers up item by item, so you can spot the
-              easy yeses and the topics worth talking through.
             </p>
           </article>
         </div>

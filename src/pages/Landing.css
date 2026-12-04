@@ -144,7 +144,7 @@
 
 .landing-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 1.5rem;
 }
 
@@ -164,6 +164,41 @@
 .landing-card p {
   margin: 0;
 }
+
+/* "After you both answer": what Compare and Talk it through give you. */
+.landing-payoff .landing-card:nth-child(1) { box-shadow: 6px 6px 0 0 var(--zone-conflict); }
+.landing-payoff .landing-card:nth-child(2) { box-shadow: 6px 6px 0 0 var(--zone-aligned); }
+
+.landing-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Worded and colored like the compare page's zone tags (MenuItemCompare.css). */
+.landing-chip {
+  padding: 0.4rem 0.6rem 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  line-height: 1.6;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 3px solid var(--c-ink);
+  white-space: nowrap;
+}
+.landing-chip strong {
+  margin-right: 0.15rem;
+  font-size: 0.65rem;
+}
+.landing-chip.zone-conflict { background: var(--zone-conflict); color: var(--c-white); }
+.landing-chip.zone-talk { background: var(--zone-talk); }
+.landing-chip.zone-aligned { background: var(--zone-aligned); color: var(--c-white); }
+.landing-chip.outcome-agreed { background: var(--zone-aligned); color: var(--c-white); }
+.landing-chip.outcome-compromise { background: var(--zone-quick); }
+.landing-chip.outcome-revisit { border-style: dashed; }
 
 /* Numbered steps as "levels". */
 .landing-steps {
