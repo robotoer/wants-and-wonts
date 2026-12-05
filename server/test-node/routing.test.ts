@@ -73,7 +73,7 @@ for (const env of [undefined, "test", "production"]) {
       // Check raw requests as well as browser navigations. The directive must
       // be present on the SPA fallback before any app JavaScript runs.
       for (const headers of [{ accept: "text/html" }, NAVIGATE]) {
-        for (const path of ["/menu?encoded=abc", "/menu/", "/library", "/compare?encoded=abc", "/discuss", "/talk", "/support", "/sync", "/pair", "/gift", "/import", "/about"]) {
+        for (const path of ["/menu?encoded=abc", "/menu/", "/library", "/compare?encoded=abc", "/discuss", "/talk", "/support", "/sync", "/pair", "/gift", "/import", "/about", "/feedback"]) {
           const response = await server.fetch(`https://wantsandwonts.com${path}`, { headers });
           expect(response.status, path).toBe(200);
           expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
