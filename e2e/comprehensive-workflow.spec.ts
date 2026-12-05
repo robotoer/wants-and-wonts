@@ -661,6 +661,9 @@ test.describe('Comprehensive Workflow Tests', () => {
       await page.waitForURL((url) => url.pathname === '/');
 
       await expect(page.locator('h1.landing-title')).toBeVisible();
+      await expect(page.locator('h2:has-text("After you both answer")')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Example comparison' })).toContainText('Conflicts');
+      await expect(page.getByRole('list', { name: 'Where a topic can land' })).toContainText('Revisit later');
       await expect(page.locator('h2:has-text("Why use one?")')).toBeVisible();
       await expect(page.locator('h2:has-text("How it works")')).toBeVisible();
       await expect(page.locator('h2:has-text("What are all these links?")')).toBeVisible();
