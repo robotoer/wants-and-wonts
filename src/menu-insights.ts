@@ -51,6 +51,13 @@ export const themeOf = (item: string, group: string): Theme | null =>
   keywordTheme(group);
 
 export const ANSWERS = Object.keys(ANSWER_RANK) as RelationshipMenuItemValue[];
+
+/** The highest theme score: every answer a Must have (IN-3). Stat bars are drawn against it. */
+export const MAX_SCORE = Math.max(...Object.values(ANSWER_RANK));
+
+/** How full a stat bar is, as a percentage from 0 to 100. */
+export const statPercent = (score: number | null): number =>
+  score === null ? 0 : Math.min(100, Math.max(0, (score / MAX_SCORE) * 100));
 /** One of the four answers; anything else counts as unanswered (DM-2). */
 export const isAnswer = (value: unknown): value is RelationshipMenuItemValue =>
   typeof value === "string" && (ANSWERS as string[]).includes(value);

@@ -12,9 +12,11 @@ import {
   THEME_LABELS,
 } from "../insights-content";
 import {
+  MAX_SCORE,
   MenuInsights as Insights,
   menuInsights,
   pickWording,
+  statPercent,
 } from "../menu-insights";
 import { characterSheet, lootName, menuLoot } from "../menu-loot";
 import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
@@ -148,7 +150,7 @@ const CreatureCard = ({
                   {THEME_LABELS[theme]}
                 </span>
                 <span className="insights-stat-bar" aria-hidden="true">
-                  <span style={{ width: `${((score ?? 0) / 3) * 100}%` }} />
+                  <span style={{ width: `${statPercent(score)}%` }} />
                 </span>
                 <span className="insights-stat-value">
                   {score === null ? (
@@ -159,7 +161,7 @@ const CreatureCard = ({
                   ) : (
                     <>
                       {score.toFixed(1)}
-                      <span className="sr-only"> out of 4</span>
+                      <span className="sr-only"> out of {MAX_SCORE}</span>
                     </>
                   )}
                 </span>

@@ -169,4 +169,16 @@ describe("MenuInsights", () => {
       screen.queryByRole("list", { name: "Stats" }),
     ).not.toBeInTheDocument();
   });
+
+  it("IN-9: a stat bar never draws past its end, even with every answer a Must have", () => {
+    const allMust: RelationshipMenu = {
+      Romance: ["Kissing", "Cuddling", "Hugging", "Holding hands", "Flirting"].map((item) => ({ item, value: "must-have" as const })),
+    };
+    const { container } = render(<MenuInsights menu={allMust} />);
+    const stats = screen.getByRole("list", { name: "Stats" });
+    expect(within(stats).getByText("Closeness").closest("li")).toHaveTextContent("Closeness4.0 out of 4");
+    const widths = Array.from(container.querySelectorAll<HTMLElement>(".insights-stat-bar > span")).map((s) => parseFloat(s.style.width));
+    expect(Math.max(...widths)).toBe(100);
+    for (const w of widths) expect(w).toBeGreaterThanOrEqual(0);
+  });
 });
