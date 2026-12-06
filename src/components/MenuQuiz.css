@@ -1,0 +1,216 @@
+/* One question at a time (src/components/MenuQuiz.tsx, spec ED-24). */
+.menu-quiz {
+  max-width: 40rem;
+  margin: 1rem auto 2rem;
+  padding: 1.25rem;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: var(--line);
+  box-shadow: var(--drop);
+}
+.menu-quiz p {
+  margin: 0.5rem 0;
+}
+.menu-quiz-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+  color: var(--c-slate);
+}
+.menu-quiz-bar {
+  flex: 1;
+  height: 0.8rem;
+  background: var(--c-mist);
+  border: calc(var(--px) / 2) solid var(--c-ink);
+}
+.menu-quiz-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--c-green);
+}
+.menu-quiz-kicker {
+  margin-top: 1.25rem !important;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  color: var(--c-slate);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.menu-quiz-question {
+  margin: 0.5rem 0 1rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.menu-quiz-question:focus {
+  outline: none;
+}
+
+.menu-quiz-answers {
+  display: grid;
+  gap: 0.5rem;
+}
+.menu-quiz-answer {
+  --answer: var(--pref-none);
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+  text-transform: none;
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  background: var(--c-white);
+}
+.menu-quiz-answer.answer-must-have { --answer: var(--pref-must-have); }
+.menu-quiz-answer.answer-like-to-have { --answer: var(--pref-like-to-have); }
+.menu-quiz-answer.answer-maybe { --answer: var(--pref-maybe); }
+.menu-quiz-answer.answer-soft-no { --answer: var(--pref-soft-no); }
+.menu-quiz-answer.answer-off-limits { --answer: var(--pref-off-limits); }
+.menu-quiz-answer-swatch {
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--answer);
+  border: calc(var(--px) / 2) solid var(--c-ink);
+}
+.menu-quiz-answer-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.menu-quiz-answer-text strong {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  font-weight: 400;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+.menu-quiz-answer-text small {
+  font-size: 1.05rem;
+  color: var(--c-slate);
+}
+.menu-quiz-answer kbd {
+  opacity: 0.7;
+}
+.menu-quiz-answer:hover {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 var(--px) var(--answer);
+}
+.menu-quiz-answer[aria-pressed="true"] {
+  background: var(--answer);
+  box-shadow: var(--bevel-pressed);
+}
+.menu-quiz-answer.answer-must-have[aria-pressed="true"],
+.menu-quiz-answer.answer-off-limits[aria-pressed="true"] {
+  color: var(--c-white);
+}
+.menu-quiz-answer.answer-must-have[aria-pressed="true"] small,
+.menu-quiz-answer.answer-off-limits[aria-pressed="true"] small {
+  color: var(--c-white);
+}
+
+.menu-quiz-link {
+  min-height: 44px;
+  margin-top: 0.75rem;
+  padding: 0 0.25rem;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.menu-quiz-link:hover {
+  background: transparent;
+  color: var(--c-blue);
+}
+.menu-quiz-note {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+}
+.menu-quiz-note input,
+.menu-quiz-add input {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+.menu-quiz-add {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.menu-quiz-add label {
+  flex: 1;
+  min-width: 0;
+}
+.menu-quiz-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.menu-quiz-empty {
+  color: var(--c-slate);
+}
+
+/* The switch between one question at a time and the full list (Menu.tsx). */
+.entry-mode {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.entry-mode button {
+  min-height: 44px;
+  font-size: 0.55rem;
+  box-shadow: none;
+}
+.entry-mode button + button {
+  border-left: none;
+}
+.entry-mode button[aria-pressed="true"] {
+  color: var(--c-ink);
+  background: var(--c-yellow);
+}
+
+@media (max-width: 640px) {
+  .menu-quiz {
+    margin: 0.75rem 0 1.5rem;
+    padding: 1rem 0.85rem;
+  }
+  .menu-quiz-answer kbd {
+    display: none;
+  }
+  .menu-quiz-answer {
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+  }
+  .menu-quiz-nav button {
+    flex: 1 1 auto;
+  }
+}
+.menu-quiz-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.menu-quiz .menu-insights {
+  margin: 1.5rem 0 0;
+}
+/* The person fields are styled for the dark page; on the quiz's light card, use dark text. */
+.menu-quiz .person-fields legend {
+  color: var(--c-blue);
+}
+.menu-quiz .person-fields label span,
+.menu-quiz .person-hint {
+  color: var(--c-slate);
+}

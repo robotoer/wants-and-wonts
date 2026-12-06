@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { useFullList } from "./helpers";
 import { deflate } from "pako";
+
+// These tests edit the full list on phone-sized screens (ED-24).
+test.beforeEach(async ({ context }) => {
+  await useFullList(context);
+});
+
 
 const encode = (data: unknown) => Buffer.from(deflate(JSON.stringify(data))).toString("base64");
 const menu = {

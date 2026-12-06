@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { BrowserContext, Page } from '@playwright/test';
 
 export type ShareValues = {
   menuLink: string;
@@ -27,3 +27,17 @@ export async function getShareValues(page: Page): Promise<ShareValues> {
   await dialog.waitFor({ state: 'hidden' });
   return values;
 }
+
+/**
+ * Starts the menu editor in the full list (ED-24) in this browser context. Phones
+ * otherwise start with one question at a time; tests about editing the list on a
+ * phone choose the list, as a person would.
+ */
+export const useFullList = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    try {
+      localStorage.setItem("menu-entry-mode", "list");
+    } catch {
+      // Storage blocked in this test: the default applies.
+    }
+  });

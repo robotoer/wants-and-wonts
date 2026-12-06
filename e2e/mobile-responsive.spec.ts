@@ -1,6 +1,12 @@
 import { test, expect, Page } from "@playwright/test";
 import { deflate } from "pako";
-import { getShareValues } from "./helpers";
+import { getShareValues, useFullList } from "./helpers";
+
+// These tests edit the full list on phone-sized screens (ED-24).
+test.beforeEach(async ({ context }) => {
+  await useFullList(context);
+});
+
 
 /**
  * Helper: add a group by filling the last new-group-title input.
@@ -101,6 +107,7 @@ test.describe("Mobile Responsive", () => {
 
   test("can create and share menu on mobile", async ({ browser }) => {
     const context1 = await browser.newContext({ storageState: undefined });
+    await useFullList(context1);
     const page1 = await context1.newPage();
     await page1.setViewportSize({ width: 375, height: 667 });
 
@@ -134,6 +141,7 @@ test.describe("Mobile Responsive", () => {
 
       // Open share URL in a new mobile context
       const context2 = await browser.newContext({ storageState: undefined });
+      await useFullList(context2);
       const page2 = await context2.newPage();
       await page2.setViewportSize({ width: 375, height: 667 });
 
@@ -268,11 +276,13 @@ test.describe("Cross-Viewport Sharing", () => {
   }) => {
     // Context 1: Desktop viewport
     const desktopContext = await browser.newContext({ storageState: undefined });
+    await useFullList(desktopContext);
     const desktopPage = await desktopContext.newPage();
     await desktopPage.setViewportSize({ width: 1280, height: 720 });
 
     // Context 2: Mobile viewport
     const mobileContext = await browser.newContext({ storageState: undefined });
+    await useFullList(mobileContext);
     const mobilePage = await mobileContext.newPage();
     await mobilePage.setViewportSize({ width: 375, height: 667 });
 

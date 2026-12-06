@@ -27,6 +27,9 @@ import {
   templateItemCount,
 } from "../templates";
 import { ShareDialog } from "../components/ShareDialog";
+import { MenuQuiz } from "../components/MenuQuiz";
+import { EntryMode, defaultEntryMode, saveEntryMode, savedEntryMode } from "../entry-mode";
+import { useNarrow } from "../use-narrow";
 import { track } from "../analytics";
 import { Link } from "react-router-dom";
 import { useAfterSave } from "../persistence";
@@ -260,6 +263,16 @@ export const MenuPage = ({
   const [shareOpen, setShareOpen] = useState(false);
   // ED-23: reorder mode shows ▲▼ on every item and group instead of their other actions.
   const [reordering, setReordering] = useState(false);
+  // One question at a time or the full list (ED-24): by screen size until someone picks.
+  const narrow = useNarrow();
+  const [chosenMode, setChosenMode] = useState<EntryMode | null>(savedEntryMode);
+  const mode: EntryMode = groupNames.length === 0 ? "list" : chosenMode ?? defaultEntryMode(narrow);
+  const chooseMode = (next: EntryMode, remember = true) => {
+    if (next !== mode) track("entry_mode_changed", { mode: next });
+    setChosenMode(next);
+    if (remember) saveEntryMode(next);
+    if (next === "quiz") setReordering(false);
+  };
   const sequence = useRef<{ key: string; at: number } | null>(null);
   // Row to focus after the next render (rows can move or disappear on edits).
   // `index` is a fallback for when that row no longer exists (e.g. undo removed it).
@@ -488,6 +501,17 @@ export const MenuPage = ({
             Redo
           </button>
         )}
+        {groupNames.length > 0 && (
+          <div className="entry-mode" role="group" aria-label="How to answer">
+            <button type="button" aria-pressed={mode === "quiz"} onClick={() => chooseMode("quiz")}>
+              One at a time
+            </button>
+            <button type="button" aria-pressed={mode === "list"} onClick={() => chooseMode("list")}>
+              Full list
+            </button>
+          </div>
+        )}
+        {mode === "list" && (
         <button
           type="button"
           className={reordering ? "menu-reorder active" : "menu-reorder"}
@@ -500,6 +524,8 @@ export const MenuPage = ({
         >
           {reordering ? "✓ Done reordering" : "↕ Reorder"}
         </button>
+        )}
+        {mode === "list" && (
         <button
           type="button"
           className="keyboard-help-button"
@@ -508,12 +534,16 @@ export const MenuPage = ({
         >
           Keys <kbd>?</kbd>
         </button>
-        <Link
-          to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`}
-          className="button menu-compare"
-        >
-          Compare
-        </Link>
+        )}
+        {/* In one-at-a-time mode, Compare waits on the last step. */}
+        {mode === "list" && (
+          <Link
+            to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`}
+            className="button menu-compare"
+          >
+            Compare
+          </Link>
+        )}
         <button
           type="button"
           className="button-primary menu-share"
@@ -537,7 +567,7 @@ export const MenuPage = ({
           onClose={() => setShareOpen(false)}
         />
       )}
-      {onChangePerson && (
+      {onChangePerson && mode === "list" && (
         <PersonFields person={person ?? {}} onChange={onChangePerson} />
       )}
       {notice && (
@@ -586,6 +616,8 @@ export const MenuPage = ({
               className="template-card template-card-blank"
               onClick={() => {
                 track("blank_menu_started");
+                // Typing your own groups and items happens in the full list.
+                if (chosenMode === "quiz") chooseMode("list", false);
                 pageRef.current
                   ?.querySelector<HTMLInputElement>('[data-row-key="new-group"] input')
                   ?.focus();
@@ -600,6 +632,39 @@ export const MenuPage = ({
           {platform().kind === "web" && <TemplateSuggestion />}
         </section>
       )}
+      {mode === "quiz" && (
+        <MenuQuiz
+          menu={menu}
+          onChange={onChange}
+          onShowList={() => chooseMode("list")}
+          done={
+            <>
+              {onChangePerson && <PersonFields person={person ?? {}} onChange={onChangePerson} />}
+              <div className="menu-quiz-done-actions">
+                <button
+                  type="button"
+                  className="button-primary"
+                  onClick={() => {
+                    track("share_dialog_opened");
+                    setShareOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                >
+                  Share
+                </button>
+                <Link to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`} className="button">
+                  Compare
+                </Link>
+              </div>
+              <Suspense fallback={null}>
+                <MenuInsights menu={menu} />
+              </Suspense>
+            </>
+          }
+        />
+      )}
+      {mode === "list" && (
+      <>
       <div className="menu-page" ref={pageRef} onKeyDown={onKeyDown}>
         {/*
           The trailing "new group" and "new item" rows are rendered in the same keyed
@@ -763,6 +828,8 @@ export const MenuPage = ({
         <Suspense fallback={null}>
           <MenuInsights menu={menu} />
         </Suspense>
+      )}
+      </>
       )}
     </div>
   );
