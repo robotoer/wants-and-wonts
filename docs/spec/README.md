@@ -128,6 +128,7 @@ classDiagram
 | ED-21 | A group name already used by another group shows "A group with this name already exists" and is not applied until it's unique. | Test |
 | ED-22 | Choosing "---" in an answer picker clears the answer. | Test |
 | ED-23 | **Reorder mode:** "↕ Reorder" shows ▲▼ on every item and group, in place of their other buttons and the empty "new" rows. They make exactly the moves of ED-7 (one undo step each; Shift+J / Shift+K do the same from the keyboard). At either end a button is shown disabled. After a move, focus stays on the same button of the moved row, or the other one at an end, so it can be pressed again. Works with touch on a 320px phone. | Test (unit + e2e) |
+| ED-24 | **One question at a time.** Besides the full list, a menu can be filled in as a short quiz: each item on its own, with the five answers as large buttons (or the keys 1–5). Picking one saves it and moves to the next item after a short pause; Back and Skip move without answering, and a note can be added. After each group's items comes "Anything else for this group?", where a new item can be added, and is then asked next. The last step offers the person's name, Share, Compare and Just for fun. Phones (640 px wide or less) start with one question at a time, wider screens with the full list; a switch above the menu changes it, and the browser remembers the choice. Both use the same edits, so saving, undo and links are unchanged. | Test (unit + e2e) |
 
 ---
 

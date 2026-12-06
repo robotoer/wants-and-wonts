@@ -343,3 +343,57 @@ describe("Reorder mode (ED-7, ED-23)", () => {
     expect(Object.keys(order())).toEqual(["Touch", "Home", "Future"]);
   });
 });
+
+describe("One question at a time or the full list (ED-24)", () => {
+  const menu: RelationshipMenu = { Touch: [{ id: "a", item: "Kissing" }, { id: "b", item: "Cuddling" }] };
+  const setWidth = (narrow: boolean) => {
+    window.matchMedia = ((query: string) => ({
+      matches: narrow && query.includes("max-width"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  };
+  const original = window.matchMedia;
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    window.matchMedia = original;
+    localStorage.clear();
+  });
+
+  it("phones start with one question at a time; switching to the list is remembered", async () => {
+    setWidth(true);
+    const user = userEvent.setup();
+    const { unmount } = render(<Editor initial={menu} />);
+    expect(screen.getByRole("region", { name: "One question at a time" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Kissing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "One at a time" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Full list" }));
+    expect(screen.queryByRole("region", { name: "One question at a time" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("combobox", { name: /Preference for/ })).toHaveLength(2);
+    expect(localStorage.getItem("menu-entry-mode")).toBe("list");
+    unmount();
+    render(<Editor initial={menu} />);
+    expect(screen.getByRole("button", { name: "Full list" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("wider screens start with the full list, and can switch to one at a time", async () => {
+    setWidth(false);
+    const user = userEvent.setup();
+    render(<Editor initial={menu} />);
+    expect(screen.getByRole("button", { name: "Full list" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Reorder/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "One at a time" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Kissing" })).toBeInTheDocument();
+    // List-only tools are hidden while answering one at a time.
+    expect(screen.queryByRole("button", { name: /Reorder/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Must have/ }));
+    expect(menuState().Touch[0].value).toBe("must-have");
+  });
+
+  it("an empty menu shows the template picker, with no switch", () => {
+    setWidth(true);
+    render(<Editor />);
+    expect(screen.queryByRole("group", { name: "How to answer" })).not.toBeInTheDocument();
+  });
+});

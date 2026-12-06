@@ -1,5 +1,11 @@
 import { test, expect, Page } from "@playwright/test";
-import { getShareValues } from "./helpers";
+import { getShareValues, useFullList } from "./helpers";
+
+// These tests edit the full list on phone-sized screens (ED-24).
+test.beforeEach(async ({ context }) => {
+  await useFullList(context);
+});
+
 
 /**
  * Helper: add a group by filling the last new-group-title input.
@@ -153,6 +159,7 @@ test.describe("Library Feature", () => {
   test.describe("Basic Display", () => {
     test("empty library shows Create New Menu button", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -174,6 +181,7 @@ test.describe("Library Feature", () => {
 
     test("library shows saved menu as tile", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -193,6 +201,7 @@ test.describe("Library Feature", () => {
 
     test("library shows multiple saved menus", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -227,6 +236,7 @@ test.describe("Library Feature", () => {
 
     test("menu tiles display correct titles", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -260,6 +270,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -282,6 +293,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -318,6 +330,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -352,6 +365,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -385,6 +399,7 @@ test.describe("Library Feature", () => {
 
     test("share URL loads menu data in new tab", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -423,6 +438,7 @@ test.describe("Library Feature", () => {
 
     test("menus persist across page reload", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -465,6 +481,7 @@ test.describe("Library Feature", () => {
 
     test("editing a menu updates library tile", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -506,6 +523,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -568,6 +586,7 @@ test.describe("Library Feature", () => {
   test.describe("Grid Layout", () => {
     test("library grid has no horizontal overflow", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -597,6 +616,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
       await page.setViewportSize({ width: 375, height: 667 });
 
@@ -638,6 +658,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -671,6 +692,7 @@ test.describe("Library Feature", () => {
 
     test("View link produces working share links", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -704,6 +726,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -731,6 +754,7 @@ test.describe("Library Feature", () => {
 
     test("menu with empty title displays in library", async ({ browser }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -758,6 +782,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {
@@ -781,6 +806,7 @@ test.describe("Library Feature", () => {
       browser,
     }) => {
       const context = await browser.newContext({ storageState: undefined });
+      await useFullList(context);
       const page = await context.newPage();
 
       try {

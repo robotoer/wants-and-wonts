@@ -126,14 +126,22 @@ test.describe("Conversations: saved, in parts, and passed back and forth (spec Â
     await ben.context.close();
   });
 
-  test("nothing scrolls sideways on a small phone, with the area notes open (AX-4)", async ({ page }) => {
+  test("on a small phone: nothing scrolls sideways, area notes open on tap, Next stays on screen (AX-4)", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(comparePath);
     await page.getByRole("link", { name: /Talk it through/ }).click();
     const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     expect(await noOverflow()).toBe(true);
     await page.getByRole("button", { name: "â–¶ Start" }).click();
+    // On a phone the topic comes first: the area's notes start closed, and open with a tap.
+    await expect(page.getByRole("region", { name: "About Touch" })).toBeHidden();
+    await page.locator(".conv-area > summary").click();
     await expect(page.getByRole("region", { name: "About Touch" })).toBeVisible();
     expect(await noOverflow()).toBe(true);
+    // Back and Next stay on screen while the topic scrolls.
+    const next = page.locator(".discuss-nav .button-primary");
+    await expect(next).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 3));
+    await expect(next).toBeInViewport();
   });
 });

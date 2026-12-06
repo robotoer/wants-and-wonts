@@ -3,6 +3,7 @@
  * works and what its links are for.
  */
 
+import { ANSWER_CHOICES } from "../answer-choices";
 import { Link } from "react-router-dom";
 import "./Landing.css";
 import { MENU_TEMPLATES } from "../templates";
@@ -15,13 +16,7 @@ import { OUTCOMES, Outcome } from "../discussion";
 /** Analytics: which landing page button was used. */
 const clicked = (button_id: LandingButton) => () => track("landing_button_clicked", { button_id });
 
-const ANSWERS: { className: string; label: string; meaning: string }[] = [
-  { className: "must-have", label: "Must have", meaning: "I need this to be happy." },
-  { className: "like-to-have", label: "Like to have", meaning: "I'd enjoy this." },
-  { className: "maybe", label: "Maybe", meaning: "Open to talking about it." },
-  { className: "soft-no", label: "Soft no", meaning: "Not something I want, but not a line I'd draw." },
-  { className: "off-limits", label: "Off limits", meaning: "Not for me." },
-];
+const ANSWERS = ANSWER_CHOICES.map(({ value, label, meaning }) => ({ className: value, label, meaning }));
 
 /** An example "Where you stand" summary, worded with the compare page's own labels. */
 const EXAMPLE_ZONES: { zone: Zone; count: number }[] = [

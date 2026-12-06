@@ -1,4 +1,5 @@
 import { test, expect, devices, Page } from "@playwright/test";
+import { useFullList } from "./helpers";
 import { readFile } from "node:fs/promises";
 import { deflate } from "pako";
 
@@ -137,6 +138,7 @@ test.describe("SV-14: Import menus", () => {
 
     // A Home Screen app on an iPhone: storage of its own (a fresh context), no address bar.
     const app = await browser.newContext({ ...iPhone, baseURL: origin });
+    await useFullList(app);
     await app.addInitScript(() => {
       Object.defineProperty(navigator, "standalone", { value: true });
     });
