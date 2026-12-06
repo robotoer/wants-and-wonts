@@ -145,6 +145,6 @@ GA only shows event parameters in reports after they're registered.
 
 9. **Leave bots and the owner out (PR-5).** In **Admin → Data collection and modification → Data filters**, two filters of type *Internal traffic*, both **Exclude**: "Internal traffic" (`traffic_type` = `internal`) and "Datacenter traffic" (`traffic_type` = `datacenter`). Start them in **Testing**: reports then gain a *Test data filter name* dimension, so you can compare what each filter would remove. Switch them to **Active** only when that looks right, because GA permanently drops data an active filter excludes. Datacenter visits remain counted in the Worker's request counters (see "People, bots and you").
 
-10. **Read it in one place.** Explorations whose names start with "UX:" are filtered to `wantsandwonts.com` and leave out datacenter and internal visits; the Looker Studio report "Wants & Won'ts: people" shows the same on one page.
+10. **Read it in one place.** Explorations whose names start with "UX:" are filtered to `wantsandwonts.com` and use the segment "People (wantsandwonts.com, no datacenters)". For a one-page dashboard, connect a Data Studio (formerly Looker Studio) report to this property and give it a report-level filter of Hostname = `wantsandwonts.com` and `network_type` ≠ `datacenter`.
 
 Registered dimensions only fill in from the moment they're created, so do step 1 first.
