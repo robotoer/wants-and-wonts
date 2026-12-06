@@ -118,34 +118,48 @@
 .discuss-progress ol {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* A 40px tap target around an 18px square. */
 .discuss-dot {
-  width: 18px;
-  height: 18px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   min-height: 0;
   padding: 0;
-  background: var(--c-shade);
-  border: 2px solid var(--c-mist);
+  background: transparent;
+  border: none;
   box-shadow: none;
 }
-.discuss-dot.done {
+.discuss-dot:hover {
+  background: transparent;
+}
+.discuss-dot::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: var(--c-shade);
+  border: 2px solid var(--c-mist);
+  box-sizing: border-box;
+}
+.discuss-dot.done::before {
   background: var(--c-mist);
 }
-.discuss-dot[aria-current="step"] {
+.discuss-dot[aria-current="step"]::before {
   outline: var(--px) solid var(--c-yellow);
   outline-offset: 2px;
 }
-.discuss-dot.kind-celebrate.done {
+.discuss-dot.kind-celebrate.done::before {
   background: var(--pref-like-to-have);
 }
-.discuss-dot.kind-explore.done {
+.discuss-dot.kind-explore.done::before {
   background: var(--pref-maybe);
 }
-.discuss-dot.kind-conflict.done {
+.discuss-dot.kind-conflict.done::before {
   background: var(--pref-off-limits);
 }
 
@@ -342,7 +356,27 @@
 }
 
 @media (max-width: 520px) {
-  .discuss-nav button {
+  .discuss-nav button,
+  .discuss-nav-more button {
+    flex: 1 1 auto;
+  }
+}
+/* Phones: Back and Next stay at the bottom of the screen while the topic scrolls. */
+@media (max-width: 640px) {
+  .discuss-topic-view .discuss-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    flex-wrap: nowrap;
+    margin: 1rem -1rem 0;
+    padding: 0.6rem 1rem calc(0.6rem + var(--inset-bottom));
+    background: var(--c-ink);
+    border-top: var(--px) solid var(--c-navy);
+  }
+  .discuss-topic-view .discuss-nav button:first-child {
+    flex: 0 1 auto;
+  }
+  .discuss-topic-view .discuss-nav .button-primary {
     flex: 1 1 auto;
   }
 }
@@ -673,8 +707,10 @@
   box-shadow: var(--drop);
 }
 .conv-settings > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
-  list-style-position: outside;
 }
 .conv-settings > summary h2 {
   display: inline;

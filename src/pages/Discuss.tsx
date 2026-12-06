@@ -14,6 +14,7 @@ import {
 import { Link } from "react-router-dom";
 import { track } from "../analytics";
 import { platform } from "../platform";
+import { useNarrow } from "../use-narrow";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "../components/MenuItemCompare";
 import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../discussion";
 import {
@@ -97,6 +98,8 @@ export const DiscussPage = ({
   live?: Live;
 }) => {
   const [view, setView] = useState<View>({ kind: "intro" });
+  // On a phone the topic comes first: area notes start closed, and Back/Next stay on screen.
+  const narrow = useNarrow();
   const [copied, setCopied] = useState<"summary" | "link" | null>(null);
   const [worksheetShareStatus, setWorksheetShareStatus] = useState<"copied" | "manual" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -708,7 +711,7 @@ export const DiscussPage = ({
           onMe={onMe}
           seen={seen}
           onChange={onChange}
-          open={firstOfArea}
+          open={firstOfArea && !narrow}
         />
       )}
 
@@ -836,6 +839,8 @@ export const DiscussPage = ({
         <button type="button" className="button-primary" onClick={() => go(view.index + 1)}>
           {lastInPart ? (nextPart === -1 ? "Finish ▶" : `Finish part ${view.part + 1} ▶`) : isCovered(r) ? "Next ▶" : "Skip for now ▶"}
         </button>
+      </div>
+      <div className="discuss-actions discuss-nav-more">
         <button type="button" onClick={() => setView({ kind: "summary" })}>
           Summary
         </button>
