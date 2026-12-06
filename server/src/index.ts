@@ -22,6 +22,7 @@ import { SUGGESTION_BODY_BYTES, submitTemplateSuggestion } from "./template-sugg
 import { FEEDBACK_BODY_BYTES, submitFeedback } from "./feedback";
 import { recordRequest } from "./metrics";
 import { getStatus } from "./status";
+import { classifyNetwork, getVisitor } from "./visitor";
 
 type Context = {
   env: Env;
@@ -59,9 +60,13 @@ const asMember = (member: Member | null): Member => {
   return member;
 };
 
+const VISITOR_PATTERN = "GET /v1/visitor";
+
 const ROUTES: Route[] = [
   { pattern: "GET /v1/health", method: "GET", path: /^\/v1\/health$/, maxBody: 0, auth: "none", handle: async () => text("ok") },
   { pattern: "GET /v1/status", method: "GET", path: /^\/v1\/status$/, maxBody: 0, auth: "none", handle: async ({ env }) => getStatus(env) },
+  // PR-5: datacenter or consumer network, for analytics. Only the class leaves the Worker.
+  { pattern: VISITOR_PATTERN, method: "GET", path: /^\/v1\/visitor$/, maxBody: 0, auth: "none", handle: async ({ request }) => getVisitor(request) },
   {
     pattern: "POST /v1/feedback", method: "POST", path: /^\/v1\/feedback$/, maxBody: FEEDBACK_BODY_BYTES, auth: "none",
     handle: ({ env, request, url }, body) => submitFeedback(env, request, url.origin, body),
@@ -211,6 +216,9 @@ export const handleRequest = async (
     code,
     ms: Date.now() - started,
     colo: typeof (request.cf as { colo?: unknown } | undefined)?.colo === "string" ? (request.cf as { colo: string }).colo : "",
+    // Visitor checks are also counted by network class, so bots stay visible here
+    // once analytics leaves them out (PR-5).
+    detail: pattern === VISITOR_PATTERN && response.ok ? classifyNetwork(request.cf) : "",
   });
   return response;
 };

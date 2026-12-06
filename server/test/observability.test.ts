@@ -47,10 +47,10 @@ describe("request counters (Analytics Engine)", () => {
       counted
     );
     expect(points).toHaveLength(3);
-    expect(points[0]).toMatchObject({ indexes: ["GET /v1/health"], blobs: ["GET /v1/health", "", expect.any(String)] });
+    expect(points[0]).toMatchObject({ indexes: ["GET /v1/health"], blobs: ["GET /v1/health", "", expect.any(String), ""] });
     expect(points[0]?.doubles?.[0]).toBe(200);
     expect(points[1]?.blobs?.[0]).toBe("GET /v1/pair/:id");
-    expect(points[2]).toMatchObject({ blobs: ["POST /v1/feedback", "unsupported_media_type", expect.any(String)] });
+    expect(points[2]).toMatchObject({ blobs: ["POST /v1/feedback", "unsupported_media_type", expect.any(String), ""] });
     expect(points[2]?.doubles?.[0]).toBe(415);
     const all = JSON.stringify(points);
     expect(all).not.toContain("Zqx");
@@ -59,6 +59,54 @@ describe("request counters (Analytics Engine)", () => {
   it("a broken counter never breaks the request", async () => {
     const broken = { ...env, METRICS: { writeDataPoint: () => { throw new Error("down"); } } } as unknown as Env;
     expect((await handleRequest(new Request("https://sync.test/v1/health"), broken)).status).toBe(200);
+  });
+});
+
+describe("PR-5: GET /v1/visitor", () => {
+  const visit = (asn?: number, counted: Env = env) =>
+    handleRequest(new Request("https://sync.test/v1/visitor", asn === undefined ? {} : { cf: { asn, colo: "SJC" } }), counted);
+
+  it("says datacenter for cloud and hosting networks, consumer otherwise, never cached", async () => {
+    for (const asn of [16509, 8075, 396982, 14061]) {
+      const response = await visit(asn);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.json()).toEqual({ network: "datacenter" });
+    }
+    // A home ISP, Apple's Private Relay (Akamai), Cloudflare WARP, Fastly, and no ASN at all.
+    for (const asn of [7922, 36183, 13335, 54113, undefined]) {
+      expect(await (await visit(asn)).json()).toEqual({ network: "consumer" });
+    }
+  });
+
+  it("returns only the class: no address, ASN or network name", async () => {
+    const response = await handleRequest(
+      new Request("https://sync.test/v1/visitor", {
+        headers: { "cf-connecting-ip": "203.0.113.9" },
+        cf: { asn: 16509, asOrganization: "Zqx Hosting", colo: "SJC" },
+      }),
+      env
+    );
+    const body = await response.text();
+    expect(JSON.parse(body)).toEqual({ network: "datacenter" });
+    for (const value of ["203.0.113.9", "16509", "Zqx"]) expect(body).not.toContain(value);
+  });
+
+  it("counts visitor checks by network class, and nothing about the visitor", async () => {
+    const points: AnalyticsEngineDataPoint[] = [];
+    const counted = { ...env, METRICS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => points.push(p) } } as unknown as Env;
+    await visit(16509, counted);
+    await visit(7922, counted);
+    expect(points.map((p) => p.blobs)).toEqual([
+      ["GET /v1/visitor", "", "SJC", "datacenter"],
+      ["GET /v1/visitor", "", "SJC", "consumer"],
+    ]);
+    expect(JSON.stringify(points)).not.toContain("16509");
+  });
+
+  it("only answers GET", async () => {
+    const response = await handleRequest(new Request("https://sync.test/v1/visitor", { method: "POST" }), env);
+    expect(response.status).toBe(405);
   });
 });
 

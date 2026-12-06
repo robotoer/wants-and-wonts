@@ -192,7 +192,9 @@ export type AnalyticsEvent =
   | { name: "save_failed"; params?: undefined }
   | { name: "app_error"; params: { error_type: ErrorType; error_source: ErrorSource } }
   // Performance
-  | { name: "web_vital"; params: { metric_name: WebVitalName; metric_value: number } };
+  | { name: "web_vital"; params: { metric_name: WebVitalName; metric_value: number } }
+  // Visit: the first real tap, click or key press of a page load (analytics-bootstrap.ts)
+  | { name: "first_interaction"; params?: undefined };
 
 type EventName = AnalyticsEvent["name"];
 type ParamsOf<N extends EventName> = Extract<AnalyticsEvent, { name: N }>["params"];
