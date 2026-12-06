@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { CoachError } from "../coach";
 import { encodeMenuSlug } from "../compare-slug";
-import { Conversation, loadConversation, newConversation, saveConversation } from "../conversation";
+import { Conversation, loadConversation, newConversation, saveConversation, updateAreaNotes } from "../conversation";
 import { resetPlatform, setPlatform } from "../platform";
 import { DiscussPage } from "./Discuss";
 
@@ -56,6 +56,28 @@ describe("DiscussPage (DS-1..DS-8)", () => {
   });
   afterAll(() => {
     delete (window as unknown as { gtag?: typeof gtag }).gtag;
+  });
+
+  it("the summary says when nothing is noted yet, and lists what's still to talk about", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "▶ Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Your discussion" })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing noted yet/)).toHaveAttribute("role", "status");
+    const open = screen.getByText("Not talked about yet").closest("details")!;
+    expect(within(open).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("the summary shows each person's notes on an area, not only topic notes (CV-5)", () => {
+    saveConversation(updateAreaNotes(newConversation(MENUS, 1000, ID), "G", 1, { matters: "Zqx time that's ours", helps: "Zqx talking first" }));
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "▶ Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    const areas = screen.getByRole("heading", { name: /About each area/ }).closest("section")!;
+    expect(areas).toHaveTextContent("Ben");
+    expect(areas).toHaveTextContent("What matters most to me here: Zqx time that's ours");
+    expect(areas).toHaveTextContent("What would help me: Zqx talking first");
+    expect(screen.queryByText(/Nothing noted yet/)).not.toBeInTheDocument();
   });
 
   it("starts with the plan and ground rules (DS-1)", () => {

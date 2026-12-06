@@ -17,6 +17,7 @@ import { platform } from "../platform";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "../components/MenuItemCompare";
 import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../discussion";
 import {
+  AREA_PROMPTS,
   Conversation,
   setMeaning,
   TopicEntry,
@@ -498,6 +499,98 @@ export const DiscussPage = ({
               </ul>
             </section>
           ) : null;
+        })()}
+        {(() => {
+          // What each person wrote about an area (CV-5) and the comments on it: the copied
+          // and downloaded summary always had them; the page now shows them too.
+          const said = areas
+            .map((a) => {
+              const entry = record.areas[a.group];
+              const people = Object.entries(entry?.people ?? {})
+                .map(([i, notes]) => ({
+                  who: names[Number(i)] ?? `Person ${Number(i) + 1}`,
+                  lines: AREA_PROMPTS.filter((q) => notes[q.field]?.trim()).map((q) => ({ label: q.label, text: notes[q.field]!.trim() })),
+                }))
+                .filter((p) => p.lines.length > 0);
+              const comments = (entry?.comments ?? []).filter((c) => !c.deleted);
+              return { group: a.group, people, comments };
+            })
+            .filter((a) => a.people.length > 0 || a.comments.length > 0);
+          return said.length > 0 ? (
+            <section className="discuss-outcome discuss-summary-areas">
+              <h2>
+                About each area <span className="discuss-count">{said.length}</span>
+              </h2>
+              <ul>
+                {said.map((a) => (
+                  <li key={a.group} className="discuss-summary-item">
+                    <div>
+                      <strong>{a.group}</strong>
+                      {a.people.map((p) => (
+                        <div key={p.who} className="discuss-summary-person">
+                          <p className="discuss-summary-who">{p.who}</p>
+                          {p.lines.map((l) => (
+                            <p key={l.label}>
+                              <span className="discuss-summary-prompt">{l.label}:</span> {l.text}
+                            </p>
+                          ))}
+                        </div>
+                      ))}
+                      {a.comments.length > 0 && (
+                        <p className="discuss-summary-comments">
+                          💬 {a.comments.length} comment{a.comments.length === 1 ? "" : "s"}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })()}
+        {(() => {
+          const noted = agenda.some((t) => isCovered(record.topics[t.key]) || hasMeaning(record.topics[t.key]));
+          const areaNoted = Object.values(record.areas).some(
+            (a) =>
+              a.comments.some((c) => !c.deleted) ||
+              Object.values(a.people).some((n) => AREA_PROMPTS.some((q) => n[q.field]?.trim()))
+          );
+          const open = agenda.filter((t) => !isCovered(record.topics[t.key]) && !hasMeaning(record.topics[t.key]));
+          return (
+            <>
+              {!noted && !areaNoted && (
+                <p className="discuss-summary-empty" role="status">
+                  Nothing noted yet. Choose where you landed on a topic, write what came up, or add your
+                  thoughts on an area, and it shows up here.
+                </p>
+              )}
+              {open.length > 0 && (
+                <details className="discuss-summary-open">
+                  <summary>
+                    Not talked about yet <span className="discuss-count">{open.length}</span>
+                  </summary>
+                  <ul>
+                    {open.map((t) => (
+                      <li key={t.key} className="discuss-summary-item">
+                        <span className="discuss-summary-swatches" aria-hidden="true">
+                          {t.values.map((v, i) => (
+                            <span key={i} className={`swatch ${compareValueClass(v)}`} />
+                          ))}
+                        </span>
+                        <div>
+                          <strong>{t.item}</strong> <span className="discuss-summary-group">· {t.group}</span>
+                          <span className="sr-only">
+                            {" "}
+                            ({t.values.map((v, i) => `${names[i]}: ${COMPARE_VALUE_LABELS[compareValueClass(v)]}`).join(", ")})
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          );
         })()}
         <div className="discuss-actions">
           <button

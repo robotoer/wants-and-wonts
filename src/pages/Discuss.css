@@ -296,6 +296,36 @@
 .discuss-next {
   color: var(--c-slate);
 }
+/* What each person wrote about an area, on the summary page. */
+.discuss-summary-person {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.discuss-summary-who {
+  font-weight: bold;
+}
+.discuss-summary-prompt {
+  color: var(--c-slate);
+}
+.discuss-summary-empty {
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--c-mist);
+}
+.discuss-summary-open {
+  margin: 1rem 0;
+}
+.discuss-summary-open > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: bold;
+}
+.discuss-summary-open ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 @media print {
   .navbar,
