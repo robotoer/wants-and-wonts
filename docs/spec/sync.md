@@ -257,6 +257,7 @@ When a pull brings a remote record newer than what this device has seen:
 | `POST /v1/account/rotate` | signed by old key + proof from new key | SY-8 *(added)* |
 | `DELETE /v1/account` | signed | SY-68 *(added)* |
 | `GET /v1/health` | none | `ok`, for the uptime check *(added)* |
+| `GET /v1/visitor` | none | `datacenter` or `consumer`, for analytics ([README PR-5](README.md#9-privacy)) *(added)* |
 
 The exact wire format (headers, bodies, status codes) is in [`server/README.md`](../../server/README.md#wire-protocol); the tests in `server/test/` double as the reference client.
 

@@ -71,6 +71,7 @@ Authorization: MenuSync v1 account=<id>, key=<pubkey>, ts=<unix seconds>, sig=<s
 | Method and path | Body | Success | Errors |
 | --- | --- | --- | --- |
 | `GET /v1/health` | | `200 ok` | |
+| `GET /v1/visitor` | | `{network}`: `datacenter` for cloud and hosting networks (by ASN), else `consumer`; `no-store`. Only the class is returned, and nothing is logged (PR-5) | |
 | `GET /v1/account` | | `{status, plan, renewsAt, readOnly, lapsedAt, purgeAt, purgeSoon, limits, usage}`; `status` is `none` for an unknown account | 401 |
 | `DELETE /v1/account` | | 204 | 502 if Stripe can't cancel (nothing is deleted) |
 | `POST /v1/account/rotate` | `{key, proof}`, where `proof` is the new key's signature over `menu-sync/v1\nrotate\n<old id>\n<new id>\n<ts>` | `{accountId}` | 401, 402, 409, 503 `rotation_too_slow` (it commits within 60 s of arriving, or not at all) |

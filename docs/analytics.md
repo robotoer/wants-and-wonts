@@ -15,7 +15,25 @@ Events carry only fixed values: template ids, link kinds, filter ids, counts and
 
 ### Only production reports
 
-Google Analytics is loaded only on `wantsandwonts.com` (until November 2026, `relationship-menu.vercel.app`, which now serves only a hand-off page without analytics), and not in automated browsers (`navigator.webdriver`). Localhost, preview URLs, other copies of the site and the e2e tests (in CI and locally) never send anything: their events only queue up in `window.dataLayer`, which is where `e2e/analytics.spec.ts` reads them, and that test also fails if any request reaches Google. Until November 2026 the e2e runs did report, as one new "user" per test on `localhost`; filter on Hostname = `relationship-menu.vercel.app` when looking at older data. DebugView (step 6 below) therefore only works on the production site, with the `analytics_debug` flag set.
+Google Analytics is loaded only on `wantsandwonts.com` (until November 2026, `relationship-menu.vercel.app`, which now serves only a hand-off page without analytics), and not in automated browsers (`navigator.webdriver`). Localhost, preview URLs, other copies of the site and the e2e tests (in CI and locally) never send anything: their events only queue up in `window.dataLayer`, which is where `e2e/analytics.spec.ts` reads them, and that test also fails if any request reaches Google. Until 26 November 2026 the e2e runs did report, as one new "user" per test on `localhost` (about 96% of all users in November, from cloud data centres in Boardman, Ashburn, Phoenix and Moses Lake); filter on Hostname = `wantsandwonts.com` (or `relationship-menu.vercel.app` before the move) when looking at older data. DebugView (step 6 below) therefore only works on the production site, with the `analytics_debug` flag set.
+
+### People, bots and you (PR-5)
+
+On the production site, every visit is also labelled, so reports can show people only:
+
+- **`network_type`** (user property): `datacenter` or `consumer`. Before analytics start, the app asks its own Worker (`GET /v1/visitor`) which kind of network the visit comes from. The Worker answers from the network's ASN, which Cloudflare attaches to every request, and returns only the class: never the address, the ASN or the network's name, and nothing is logged. Cloud and hosting providers (AWS, Google Cloud, Azure, DigitalOcean, Hetzner…) are `datacenter`; everything else, including Apple's iCloud Private Relay and Cloudflare WARP, is `consumer`. If the check fails or takes more than 1.5 seconds, the value is `unknown`. The list is in [`server/src/visitor.ts`](../server/src/visitor.ts).
+- **`traffic_type`** (on every event): `datacenter` for datacenter visits, `internal` for the owner's own browsers, otherwise not set. GA's data filters use it to leave those visits out of every report (setup step 9).
+- **The owner's browsers:** on https://wantsandwonts.com, run `localStorage.analytics_internal = "1"` in the console once per browser and device you use. Remove it with `localStorage.removeItem("analytics_internal")`.
+- **`first_interaction`** (event): the first real tap, click or key press of a page load. Scripted events don't count. A session with this event had a person in it; use it to separate people who did something from visits that only loaded a page.
+
+Datacenter visits are still counted, outside GA, in the Worker's request counters (Workers Analytics Engine, [`server/src/metrics.ts`](../server/src/metrics.ts)):
+
+```sql
+SELECT blob4 AS network, SUM(_sample_interval) AS visits
+FROM wantsandwonts_requests
+WHERE blob1 = 'GET /v1/visitor' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY network
+```
 
 ## Events
 
@@ -81,6 +99,7 @@ Google Analytics is loaded only on `wantsandwonts.com` (until November 2026, `re
 | `sync_enabled` | Sync is turned on on this device | `how`: `new` (a new sync code) or `restored` (an existing code, typed or from a pairing link) |
 | `device_paired` | A device joins an existing sync account | `method`: `qr` (pairing link) or `words` (typed sync code) |
 | `app_error` | An uncaught error (at most 5 per page load, each kind once) | `error_type`: a fixed error name (`TypeError`, `ChunkLoadError`, `QuotaExceededError`…; see `KNOWN_ERROR_NAMES` in `src/analytics.ts`), `other_error`, `non_error` (something other than an Error was thrown) or `unknown` (hidden by the browser); `error_source`: `error`, `unhandledrejection` or `react` (a render crash that blanked the page) |
+| `first_interaction` | The first real tap, click or key press of a page load (PR-5) | — |
 | `web_vital` | A Core Web Vital is measured (about once per page load each) | `metric_name` (`CLS`, `FCP`, `INP`, `LCP`, `TTFB`), `metric_value` (milliseconds, rounded; CLS × 1000) |
 
 Until late November 2026, opening a menu from the Library was counted as `shared_link_opened` with `own_menu` = true; filter on `own_menu` = false to compare older data.
@@ -97,6 +116,8 @@ GA only shows event parameters in reports after they're registered.
    - `how`, `method` (supporter sync: how sync was turned on, and how a device joined)
    - `setting` (which conversation setting was changed)
    - `via` (what brought the visit, from [`src/visit.ts`](../src/visit.ts): `template_link`, `menu_link`, `compare_link`, `conversation_link`, `live_invite`, `gift`, `pairing`, `campaign`, `search`, `ai_assistant`, `referral`, `resource_page`, `direct`). It's added to `menu_progress`, `link_copied`, `native_share_used`, `comparison_shown`, `discussion_started`, `conversation_saved` and `checkout_completed`, so you can see whether people who came from an ad, a search or a shared link go on to finish, share and compare.
+
+   And one with scope **User**: `network_type` (user property `network_type`, PR-5).
 
    Then, on the **Custom metrics** tab, add `item_count`, `menu_count`, `conflict_count`, `metric_value` and `amount_usd` (unit: Standard).
 
@@ -121,5 +142,13 @@ GA only shows event parameters in reports after they're registered.
 7. **Search from Google.** The Search Console domain property `wantsandwonts.com` is linked (**Admin → Product links → Search Console links**). Its reports are under **Reports → Search Console**: *Queries* (what people searched before clicking) and *Google organic search traffic* (landing pages). The resource pages (`/relationship-menu/`, `/polyamory-agreements-worksheet/`, `/for-therapists/`) load no analytics, so for them only Search Console's clicks, impressions and positions exist; a visit that goes on into the app has `via` = `resource_page`.
 
 8. **Keep the tag's settings as they are.** In **Admin → Data streams → the web stream → Configure tag settings**: `stripe.com` is listed under unwanted referrals, so coming back from Checkout doesn't start a new session credited to Stripe, and "Allow user-provided data capabilities" stays off (it scans pages for emails, phone numbers, names and addresses). In **Admin → Data collection**, Google signals and user-provided data collection stay off.
+
+9. **Leave bots and the owner out (PR-5).** In **Admin → Data collection and modification → Data filters**, two filters of type *Internal traffic*, both **Exclude**: "Internal Traffic" (GA's default, `traffic_type` = `internal`) and "Datacenter traffic" (`traffic_type` = `datacenter`). Start them in **Testing**: reports then gain a *Test data filter name* dimension, so you can compare what each filter would remove. Switch them to **Active** only when that looks right, because GA permanently drops data an active filter excludes. Datacenter visits remain counted in the Worker's request counters (see "People, bots and you").
+
+10. **Read it in one place.** Explorations whose names start with "UX:" are filtered to `wantsandwonts.com` and use the segment "People (wantsandwonts.com, no datacenters)". The one-page dashboard is a Data Studio (formerly Looker Studio) report, "Wants & Won'ts: people", on this property, with viewer's credentials so that only people with access to the property see numbers. It's built like this:
+    - A saved filter, "People only (live site, no datacenters, not you)": include Hostname = `wantsandwonts.com`, exclude `network_type` matching `datacenter`, and exclude Test data filter name matching `Internal Traffic`. Every chart except the bot panel uses it.
+    - A calculated dimension, "Journey step", maps one event per step to a numbered label (`page_view` → "01 Visited", `first_interaction` → "02 Tapped or clicked", `template_chosen`, `menu_progress`, `share_dialog_opened`, `link_copied`, `shared_link_opened`, `comparison_shown`, `discussion_started`, `checkout_completed`). A table of Journey step by Active users, with a filter that leaves out the empty step, is the funnel. Only one event per step, so people aren't counted twice.
+    - Scorecards (Active users, Engaged sessions, Engagement rate, Sessions), templates picked, session source / medium, and device category.
+    - A bot panel by `network_type` and City, filtered to Hostname = `wantsandwonts.com` only, so datacenter visits stay visible next to the people-only numbers. Rows with many users and no engaged sessions (Ashburn, Council Bluffs and Boardman are cloud regions) are automated.
 
 Registered dimensions only fill in from the moment they're created, so do step 1 first.

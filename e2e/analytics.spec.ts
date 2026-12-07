@@ -42,6 +42,8 @@ test.describe("Analytics (PR-2)", () => {
     expect(locations[0]).toMatch(/\/\?utm_source=reddit&utm_campaign=poly-launch$/);
     expect(locations).toContainEqual(expect.stringMatching(/\/menu$/));
     expect(calls.join("\n")).not.toContain(SECRET);
+    // PR-5: the click was a real input, so first_interaction was sent, once.
+    expect(calls.filter((c) => JSON.parse(c)[1] === "first_interaction")).toHaveLength(1);
   });
 
   test("tracks what people do, and never sends menu text, names, notes or links", async ({ page }) => {
