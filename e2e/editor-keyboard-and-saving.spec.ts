@@ -6,7 +6,7 @@ import { getShareValues } from "./helpers";
 const encode = (data: unknown) =>
   Buffer.from(deflate(JSON.stringify(data))).toString("base64");
 const decode = (data: string) =>
-  JSON.parse(inflate(Buffer.from(data, "base64"), { to: "string" }));
+  JSON.parse(inflate(Buffer.from(data, "base64"), { toText: true }));
 const menuPath = (title: string, menu: object) =>
   `/menu?encoded=${encodeURIComponent(`${encode(title)}:${encode(menu)}`)}`;
 
