@@ -199,6 +199,69 @@ const run = async (actions: Action[], appLike = false): Promise<Trace> => {
   return { calls, callsBeforeUnmount, flushes, savedBefore, latest, statusAfterQuiet, store, violations };
 };
 
+/**
+ * TLA+ SV1_EventuallySaved: once nothing is pending or running, either the last
+ * save succeeded, storage holds the latest version and the status is "saved", or
+ * the last save failed and the status is "error" (`Settled` in Autosave.tla).
+ *
+ * It goes by the last save, not by the last successful one. Those differ when the
+ * user goes back to a version that was saved, after a save of another version failed:
+ * the hook forgot what storage holds when that save failed (the TLC-found SV-1 fix),
+ * so it saves the version again, and if that fails too the status is "error", even
+ * though storage may still hold that version from before.
+ */
+const checkSV1 = (t: Trace) => {
+  const calls = t.calls.slice(0, t.callsBeforeUnmount);
+  const last = calls[calls.length - 1];
+  // The latest version is always saved last: it's the last one flushed (by the
+  // timer, when quiet, or on leaving), and that job is skipped only right after a
+  // successful save of the same version.
+  expect(last?.doc).toBe(t.latest);
+  if (t.statusAfterQuiet !== null) expect(t.statusAfterQuiet).toBe(last.ok ? "saved" : "error");
+};
+
+/**
+ * Counterexamples the SV-1 property found in CI (Nov 30 and Dec 7, 2026). The
+ * property expected "saved" whenever the last successful save was of the latest
+ * version. In both, it was, but a later save of that same version failed, so the hook
+ * was right to show "error". The bug was in the property, not in the hook.
+ */
+const SV1_REGRESSIONS: { name: string; actions: Action[]; saves: [string, boolean][] }[] = [
+  {
+    // seed 1091757856, path 63:3:1:4:10:10:12:15:17:20:16:19:23:27:29:33:35:37:35:36:35:48:50:50
+    name: "B/v2 saved, A/v1 fails, back to B/v2, which fails too",
+    actions: [
+      { kind: "edit", doc: 4 },
+      { kind: "advance", ms: 400 },
+      { kind: "edit", doc: 0 },
+      { kind: "settle", pick: 0, ok: true },
+      { kind: "advance", ms: 400 },
+      { kind: "settle", pick: 0, ok: false },
+      { kind: "edit", doc: 4 },
+      { kind: "advance", ms: 255 },
+      { kind: "advance", ms: 145 },
+      { kind: "settle", pick: 0, ok: false },
+    ],
+    saves: [["B/v2", true], ["A/v1", false], ["B/v2", false]],
+  },
+  {
+    // seed -631942747, path 26:1:1:1:6:3:4:3:23:21:21:24:14:13:13:37:37:37:39:41:41:41
+    name: "A/v1 saved, A/v2 fails, back to A/v1, which fails too",
+    actions: [
+      { kind: "advance", ms: 400 },
+      { kind: "settle", pick: 0, ok: true },
+      { kind: "edit", doc: 1 },
+      { kind: "advance", ms: 227 },
+      { kind: "advance", ms: 173 },
+      { kind: "edit", doc: 0 },
+      { kind: "advance", ms: 400 },
+      { kind: "settle", pick: 0, ok: false },
+      { kind: "settle", pick: 0, ok: false },
+    ],
+    saves: [["A/v1", true], ["A/v2", false], ["A/v1", false]],
+  },
+];
+
 describe("useAutosave properties (spec §5)", () => {
   let errorSpy: MockInstance;
   beforeEach(() => {
@@ -251,22 +314,8 @@ describe("useAutosave properties (spec §5)", () => {
 
   it("SV-1: after edits stop (quiet or leaving), the latest version is saved or the status is error", async () => {
     await fc.assert(
-      fc.asyncProperty(scenarioArb, async (actions) => {
-        const t = await run(actions);
-        const calls = t.calls.slice(0, t.callsBeforeUnmount);
-        const succeeded = calls.filter((c) => c.ok);
-        const lastOk = succeeded.length ? succeeded[succeeded.length - 1].doc : null;
-        const last = calls[calls.length - 1];
-        // TLA+ SV1_EventuallySaved: stored = latest, unless the last save failed.
-        if (lastOk !== t.latest) {
-          expect(last?.ok).toBe(false);
-          expect(last?.doc).toBe(t.latest);
-          if (t.statusAfterQuiet !== null) expect(t.statusAfterQuiet).toBe("error");
-        } else if (t.statusAfterQuiet !== null) {
-          expect(t.statusAfterQuiet).toBe("saved");
-        }
-      }),
-      { numRuns: NUM_RUNS }
+      fc.asyncProperty(scenarioArb, async (actions) => checkSV1(await run(actions))),
+      { numRuns: NUM_RUNS, examples: SV1_REGRESSIONS.map((r) => [r.actions]) }
     );
   });
 
@@ -287,5 +336,14 @@ describe("useAutosave properties (spec §5)", () => {
       }),
       { numRuns: NUM_RUNS }
     );
+  });
+
+  describe("regressions found by these properties (fixed)", () => {
+    it.each(SV1_REGRESSIONS)("SV-1: $name, so the status is error", async ({ actions, saves }) => {
+      const t = await run(actions);
+      expect(t.calls.map((c) => [key(c.doc), c.ok])).toEqual(saves);
+      expect(t.statusAfterQuiet).toBe("error");
+      checkSV1(t);
+    });
   });
 });
