@@ -29,6 +29,6 @@ export const encodeData = (data: any): string => {
  */
 export const decodeData = (data: string): any => {
   const decoded = new Uint8Array(atob(data).split("").map((x) => x.charCodeAt(0)));
-  const decompressed = inflate(decoded, { to: "string" });
+  const decompressed = inflate(decoded, { toText: true });
   return JSON.parse(decompressed);
 };

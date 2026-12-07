@@ -4,7 +4,7 @@ import { getShareValues } from "./helpers";
 
 // Build and read links the same way the app does (pako + base64), without the UI.
 const encode = (data: unknown) => Buffer.from(deflate(JSON.stringify(data))).toString("base64");
-const decode = (data: string) => JSON.parse(inflate(Buffer.from(data, "base64"), { to: "string" }));
+const decode = (data: string) => JSON.parse(inflate(Buffer.from(data, "base64"), { toText: true }));
 const slug = (title: string, menu: object, person?: object) =>
   [encode(title), encode(menu), ...(person ? [encode(person)] : [])].join(":");
 /** The editor row for an item, found by its (exactly named) delete button. */
