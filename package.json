@@ -7,7 +7,7 @@
   "dependencies": {
     "@fontsource/press-start-2p": "^5",
     "@fontsource/vt323": "^5",
-    "pako": "^2.1.0",
+    "pako": "^3.0.3",
     "pdf-lib": "^1.17.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -46,7 +46,7 @@
     "@testing-library/user-event": "^14.6.14",
     "@types/gtag.js": "^0.0.20",
     "@types/node": "^22",
-    "@types/pako": "^2.0.4",
+    "@types/pako": "^3.0.0",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

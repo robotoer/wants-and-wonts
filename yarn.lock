@@ -365,10 +365,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/pako@npm:^2.0.4":
-  version: 2.0.4
-  resolution: "@types/pako@npm:2.0.4"
-  checksum: 10c0/5765bf8bc7e77ee141c454118f03e544b8f6cb51eb257d82dc5830feeab8cd00818af3a1eabefdfbe8dd3ae9916ed5403937bf1031a0ee51deea27fdf4dccdfb
+"@types/pako@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "@types/pako@npm:3.0.0"
+  dependencies:
+    pako: "npm:*"
+  checksum: 10c0/ea49de4d409d1ab03fb63b0def6de097517e4ff5786a0e656d4a0abbec29797c344bd60ee1f991b4ee235aeb456ab548d44f9491d4431f1da129f1fcb5fd7610
   languageName: node
   linkType: hard
 
@@ -992,17 +994,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"pako@npm:*, pako@npm:^3.0.3":
+  version: 3.0.3
+  resolution: "pako@npm:3.0.3"
+  checksum: 10c0/556ce60a9232817719a5f80ba77c9facc5741007a27e369305c6c4c3e0f32d700bd394f1d303d29032871b5dde81e3f74574a5834bfafa005f019e964d731dac
+  languageName: node
+  linkType: hard
+
 "pako@npm:^1.0.10, pako@npm:^1.0.11, pako@npm:^1.0.6":
   version: 1.0.11
   resolution: "pako@npm:1.0.11"
   checksum: 10c0/86dd99d8b34c3930345b8bbeb5e1cd8a05f608eeb40967b293f72fe469d0e9c88b783a8777e4cc7dc7c91ce54c5e93d88ff4b4f060e6ff18408fd21030d9ffbe
-  languageName: node
-  linkType: hard
-
-"pako@npm:^2.1.0":
-  version: 2.2.0
-  resolution: "pako@npm:2.2.0"
-  checksum: 10c0/e5d31de1940fdd13cc4014296b0026112483d0834bce4856ca29c8af8438d030c6416986a0f6df7d5372cae18d6dd6c57f48b24a49d6c207c0a4cc66af15c07d
   languageName: node
   linkType: hard
 
@@ -1201,14 +1203,14 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.14"
     "@types/gtag.js": "npm:^0.0.20"
     "@types/node": "npm:^22"
-    "@types/pako": "npm:^2.0.4"
+    "@types/pako": "npm:^3.0.0"
     "@types/react": "npm:^19.3.2"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.0"
     fake-indexeddb: "npm:^6.2.8"
     fast-check: "npm:^4"
     jsdom: "npm:^31.0.1"
-    pako: "npm:^2.1.0"
+    pako: "npm:^3.0.3"
     pdf-lib: "npm:^1.17.1"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
