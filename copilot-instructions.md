@@ -4,7 +4,7 @@ Wants & Won'ts (formerly Relationship Menu) is a small, local-first React app. R
 
 ## Stack
 - React 19 + TypeScript, built with **Vite**, tested with **Vitest** + React Testing Library, and **Playwright** for e2e.
-- Yarn 4 (checked in under `.yarn/releases`), Node 22.
+- Yarn 4 (checked in under `.yarn/releases`), Node 26.
 - Menus live in `localStorage` and inside share links (`pako`-compressed JSON, see `src/compare-slug.ts` and `public/llms.txt`). The only backend is the optional, end-to-end encrypted supporter sync (`server/`).
 - Hosted on one Cloudflare Worker at wantsandwonts.com (`server/wrangler.toml`), which serves the built app and `/v1/*`. The old address, relationship-menu.vercel.app, serves only the hand-off page (`vercel.json`, `handoff/`, `src/handoff/`); see HO-1…HO-10 in `docs/spec/sync.md`. Analytics via GA4, see [`docs/analytics.md`](docs/analytics.md).
 

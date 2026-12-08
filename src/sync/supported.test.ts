@@ -10,7 +10,7 @@ const failFor = (name: string) => (algorithm: AlgorithmIdentifier | { name: stri
   (typeof algorithm === "string" ? algorithm : algorithm.name) === name;
 
 describe("SY-14: detecting whether this browser can sync", () => {
-  test("WebCrypto here (Node 22) has everything sync needs", async () => {
+  test("WebCrypto here (Node) has everything sync needs", async () => {
     expect(await syncSupported()).toBe(true);
   });
 
