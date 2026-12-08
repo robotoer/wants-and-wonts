@@ -14,6 +14,9 @@ export default defineConfig({
     relationshipMenu: resolve(import.meta.dirname, "relationship-menu/index.html"),
     smorgasbord: resolve(import.meta.dirname, "relationship-anarchy-smorgasbord/index.html"),
     nonEscalator: resolve(import.meta.dirname, "non-escalator-relationship/index.html"),
+    defineTheRelationship: resolve(import.meta.dirname, "define-the-relationship/index.html"),
+    boundaries: resolve(import.meta.dirname, "relationship-boundaries-list/index.html"),
+    checkIn: resolve(import.meta.dirname, "relationship-check-in-questions/index.html"),
   },
   // The Worker serves this folder as static files (server/wrangler.toml, HO-1).
   build: { outDir: "build" },

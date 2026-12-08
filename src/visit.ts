@@ -11,6 +11,8 @@
  *   in the address (menus are in it) is still never sent.
  */
 
+import { isGuidePage } from "./guides";
+
 export type Via =
   | "template_link"
   | "menu_link"
@@ -46,13 +48,6 @@ const SEARCH_HOSTS =
   /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org|search\.brave\.com|startpage\.com|kagi\.com|yandex\.[a-z.]+|baidu\.com|qwant\.com)$/;
 
 type Place = { pathname: string; search: string; hash: string; origin: string };
-
-/**
- * This site's static pages (the relationship menu guide, the worksheet, the page
- * for therapists). They load no analytics, so a visit that reaches the app from
- * one is named after them instead of looking "direct".
- */
-const RESOURCE_PAGES = ["/relationship-menu/", "/polyamory-agreements-worksheet/", "/for-therapists/"];
 
 /** The `utm_*` tags worth keeping, as a query string ("" if none). */
 export const campaignQuery = (search: string): string => {
@@ -97,7 +92,8 @@ export const viaOf = (place: Place, referrer: string): Via => {
     } catch {
       // Unreadable: treated as direct below.
     }
-    return RESOURCE_PAGES.includes(path) ? "resource_page" : "direct";
+    // A guide page (src/guides.ts) the visit began on, before it went into the app.
+    return isGuidePage(path) ? "resource_page" : "direct";
   }
   if (!host) return "direct";
   if (AI_HOSTS.test(host)) return "ai_assistant";
