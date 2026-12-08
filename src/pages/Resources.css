@@ -224,6 +224,38 @@
   margin: 0.5rem 0 0;
 }
 
+/* Every guide, on every guide page (src/guides.ts). */
+.resource-guides {
+  margin-bottom: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 4px solid var(--c-shade);
+}
+
+.resource-guides h2 {
+  margin: 0 0 0.6rem;
+  color: var(--c-cyan);
+  font-size: clamp(0.9rem, 2.2vw, 1.1rem);
+}
+
+.resource-guides ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-guides a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.resource-guides a[aria-current="page"] {
+  color: var(--c-yellow);
+}
+
 @media (max-width: 32rem) {
   .resource-main h1 {
     text-shadow: 3px 3px var(--c-red), 6px 6px var(--c-plum);

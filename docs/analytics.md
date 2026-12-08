@@ -26,6 +26,10 @@ On the production site, every visit is also labelled, so reports can show people
 - **The owner's browsers:** on https://wantsandwonts.com, run `localStorage.analytics_internal = "1"` in the console once per browser and device you use. Remove it with `localStorage.removeItem("analytics_internal")`.
 - **`first_interaction`** (event): the first real tap, click or key press of a page load. Scripted events don't count. A session with this event had a person in it; use it to separate people who did something from visits that only loaded a page.
 
+### Guide pages (PR-6)
+
+The guide pages ([`src/guides.ts`](../src/guides.ts): `/relationship-menu/`, `/define-the-relationship/`, `/relationship-boundaries-list/` and the rest) are plain HTML, but they load the same analytics as the app through one small script, [`src/guide-page.ts`](../src/guide-page.ts), with the same people-only labels. Each sends a `page_view` (path and plain campaign tags only), `first_interaction`, and `guide_link_clicked` with only the kind of link followed. Most search visits land on a guide, so this is what makes them visible: the session keeps its source (`google / organic`) when the visitor goes on into the app, instead of looking like a direct visit. Before 8 December 2026 the guides sent nothing, and a visit that went from a guide into the app was counted as direct (with `via` = `resource_page`).
+
 Datacenter visits are still counted, outside GA, in the Worker's request counters (Workers Analytics Engine, [`server/src/metrics.ts`](../server/src/metrics.ts)):
 
 ```sql
@@ -41,6 +45,7 @@ GROUP BY network
 | --- | --- | --- |
 | `page_view` | Each page (path only) | `page_path` |
 | `landing_button_clicked` | A landing page button is used | `button_id`: `hero_start`, `hero_compare`, `hero_library` (My menus), `footer_start`, `footer_compare` |
+| `guide_link_clicked` | A link on a guide page is followed (PR-6) | `link_kind`: `template` (opens a template), `blank_menu`, `compare`, `guide` (another guide), `home`, `other` |
 | `template_chosen` | A template is picked for a new menu | `template_id` (`romantic-starter`, `relationship-anarchy-smorgasbord`, `polyamory-agreements`, `off-the-escalator`, `close-friendship`, `early-dating`, `co-living-partnership`) |
 | `blank_menu_started` | "Blank menu" is picked | |
 | `reorder_mode_opened` | "↕ Reorder" was turned on in the editor | — |
@@ -113,6 +118,7 @@ GA only shows event parameters in reports after they're registered.
 1. **Register the parameters.** In **Admin → Data display → Custom definitions**, click **Create custom dimension** and add each of these with scope **Event**, using the parameter name as the dimension name:
    - `template_id`, `link_type`, `source`, `filter`, `group_name`, `sort`, `reason`, `has_person`, `own_menu`, `opened_as_copy`, `percent_answered`
    - `button_id`, `edit_kind`, `error_type`, `error_source`, `metric_name`, `from`, `plan`
+   - `link_kind` (which kind of link on a guide page was followed, PR-6)
    - `how`, `method` (supporter sync: how sync was turned on, and how a device joined)
    - `setting` (which conversation setting was changed)
    - `via` (what brought the visit, from [`src/visit.ts`](../src/visit.ts): `template_link`, `menu_link`, `compare_link`, `conversation_link`, `live_invite`, `gift`, `pairing`, `campaign`, `search`, `ai_assistant`, `referral`, `resource_page`, `direct`). It's added to `menu_progress`, `link_copied`, `native_share_used`, `comparison_shown`, `discussion_started`, `conversation_saved` and `checkout_completed`, so you can see whether people who came from an ad, a search or a shared link go on to finish, share and compare.
@@ -139,7 +145,7 @@ GA only shows event parameters in reports after they're registered.
 
 6. **Check events as they arrive.** On https://wantsandwonts.com (the only site that reports), in your own browser's console, run `localStorage.analytics_debug = "1"` and reload. Your events then show up live in **Admin → Data display → DebugView**. Remove the flag with `localStorage.removeItem("analytics_debug")`.
 
-7. **Search from Google.** The Search Console domain property `wantsandwonts.com` is linked (**Admin → Product links → Search Console links**). Its reports are under **Reports → Search Console**: *Queries* (what people searched before clicking) and *Google organic search traffic* (landing pages). The resource pages (`/relationship-menu/`, `/polyamory-agreements-worksheet/`, `/for-therapists/`) load no analytics, so for them only Search Console's clicks, impressions and positions exist; a visit that goes on into the app has `via` = `resource_page`.
+7. **Search from Google.** The Search Console domain property `wantsandwonts.com` is linked (**Admin → Product links → Search Console links**). Its reports are under **Reports → Search Console**: *Queries* (what people searched before clicking) and *Google organic search traffic* (landing pages). Search Console has what happens before the click (queries, impressions, position); GA has what happens after it, from the guide page someone lands on (PR-6) to the app. In GA, the *Landing page* dimension with Session default channel group = Organic Search shows which guides bring people in, and `guide_link_clicked` and `template_chosen` show who goes on into the app.
 
 8. **Keep the tag's settings as they are.** In **Admin → Data streams → the web stream → Configure tag settings**: `stripe.com` is listed under unwanted referrals, so coming back from Checkout doesn't start a new session credited to Stripe, and "Allow user-provided data capabilities" stays off (it scans pages for emails, phone numbers, names and addresses). In **Admin → Data collection**, Google signals and user-provided data collection stay off.
 

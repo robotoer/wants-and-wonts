@@ -103,8 +103,23 @@ for (const guide of [
   },
   {
     path: "/non-escalator-relationship/",
-    heading: "Non-escalator relationships: choose each step on its own",
+    heading: "The relationship escalator, and choosing each step on your own",
     start: "Start a non-escalator menu",
+  },
+  {
+    path: "/define-the-relationship/",
+    heading: "Define the relationship: what to talk about, and a list to compare first",
+    start: "Start a DTR menu",
+  },
+  {
+    path: "/relationship-boundaries-list/",
+    heading: "Relationship boundaries list: examples, and a template to compare",
+    start: "Start a boundaries list",
+  },
+  {
+    path: "/relationship-check-in-questions/",
+    heading: "Relationship check-in questions, and a menu to revisit",
+    start: "Start a relationship menu",
   },
 ]) {
   test(`the ${guide.path} guide is linked from the relationship menu guide and opens its template`, async ({ page }) => {

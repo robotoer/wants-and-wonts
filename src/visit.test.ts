@@ -27,6 +27,9 @@ describe("how a visit began (via)", () => {
     expect(at("/", "https://wantsandwonts.com/library")).toBe("direct");
     expect(at("/menu?template=early-dating", "https://wantsandwonts.com/relationship-menu/")).toBe("resource_page");
     expect(at("/menu", "https://wantsandwonts.com/for-therapists/")).toBe("resource_page");
+    // Every guide page counts, the newer ones too (src/guides.ts).
+    expect(at("/menu", "https://wantsandwonts.com/relationship-anarchy-smorgasbord/")).toBe("resource_page");
+    expect(at("/menu", "https://wantsandwonts.com/define-the-relationship/")).toBe("resource_page");
     expect(at("/", "")).toBe("direct");
     expect(at("/", "not a url")).toBe("direct");
     // A shared link wins over where it was posted.

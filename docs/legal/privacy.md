@@ -99,7 +99,7 @@ Cloudflare serves the app and runs the sync server. Like any host, it sees your 
 
 ### Google Analytics
 
-The app uses Google Analytics 4 to count how it's used.
+The app and its guide pages (such as `/relationship-menu/`) use Google Analytics 4 to count how they're used.
 
 **We send:**
 

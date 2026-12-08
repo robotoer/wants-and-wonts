@@ -72,6 +72,9 @@ export type ErrorType = (typeof KNOWN_ERROR_NAMES)[number] | "other_error" | "no
 /** Buttons on the landing page: where they are, and where they go. */
 export type LandingButton = "hero_start" | "hero_compare" | "hero_library" | "footer_start" | "footer_compare";
 
+/** Where a link on a guide page goes (src/guide-page.ts): never the link itself. */
+export type GuideLinkKind = "template" | "blank_menu" | "compare" | "guide" | "home" | "other";
+
 /** Kinds of change people make to a menu's structure (not answers). */
 export type MenuEditKind =
   | "item_added"
@@ -86,6 +89,8 @@ export type MenuEditKind =
 export type AnalyticsEvent =
   // Landing page
   | { name: "landing_button_clicked"; params: { button_id: LandingButton } }
+  // Guide pages (src/guides.ts): which kind of link someone followed
+  | { name: "guide_link_clicked"; params: { link_kind: GuideLinkKind } }
   // Starting a menu
   | { name: "template_chosen"; params: { template_id: string } }
   | { name: "blank_menu_started"; params?: undefined }
