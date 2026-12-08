@@ -23,7 +23,7 @@ The link format is documented in [`public/llms.txt`](public/llms.txt), which is 
 
 ## Development
 
-You need Node 22 (see `.nvmrc`). Yarn 4 is checked into `.yarn/releases`, so any `yarn` on your path will hand off to it.
+You need Node 26 (see `.nvmrc`). Yarn 4 is checked into `.yarn/releases`, so any `yarn` on your path will hand off to it.
 
 ```bash
 git clone https://github.com/robotoer/relationship-menu.git
