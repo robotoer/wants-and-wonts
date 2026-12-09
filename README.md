@@ -2,14 +2,14 @@
 
 *A relationship menu.* A small web app for making and comparing relationship menus. It used to be called Relationship Menu.
 
-A relationship menu is a list of things a relationship could include: how often you talk, affection, living together, marriage, kids, other partners, and so on. Each person marks every item as Must have, Like to have, Maybe or Off limits, and then you compare answers to see where you line up and what's worth talking about. The idea comes from the non-escalator / relationship anarchy community (see [Inspiration](#inspiration)).
+A relationship menu is a list of things a relationship could include: how often you talk, affection, living together, marriage, kids, other partners, and so on. Each person marks every item as Must have, Like to have, Maybe, Soft no or Off limits, and then you compare answers to see where you line up and what's worth talking about. The idea comes from the non-escalator / relationship anarchy community (see [Inspiration](#inspiration)).
 
 Live at **https://wantsandwonts.com**. The old address, relationship-menu.vercel.app, forwards every link there and brings each browser's saved menus along the first time it's opened (see [hosting](#hosting)).
 
 ## Using it
 
 1. **Start a menu.** Pick one of the templates (romantic starter, relationship anarchy smorgasbord, polyamory agreements, off the escalator, non-escalator expanded, non-escalator detailed, close friendship, early dating, co-living) or start blank. Rename, reorder or delete anything, and add ready-made groups as you go.
-2. **Answer each item.** Click the colored picker, or use the keyboard: arrow keys or `j`/`k` to move, `1`–`4` to answer, `?` for the full list of shortcuts. Add a note to any item (✎) for nuance like "weekends only". If an item turns out to need more detail, make it into a group (⤴) and add items under it.
+2. **Answer each item.** Click the colored picker, or use the keyboard: arrow keys or `j`/`k` to move, `1`–`5` to answer, `?` for the full list of shortcuts. Add a note to any item (✎) for nuance like "weekends only". If an item turns out to need more detail, make it into a group (⤴) and add items under it.
 3. **Share.** The Share button explains each link:
    - the *template link* has your items but none of your answers, for someone to fill in fresh;
    - the *menu link* includes your answers (and your name, if you added one), so only send it to the people you're comparing with;
