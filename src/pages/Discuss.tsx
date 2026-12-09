@@ -15,6 +15,8 @@ import { Link } from "react-router-dom";
 import { track } from "../analytics";
 import { platform } from "../platform";
 import { useNarrow } from "../use-narrow";
+import { flagOn } from "../flags";
+import { TalkTriage } from "../components/TalkTriage";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "../components/MenuItemCompare";
 import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../discussion";
 import {
@@ -45,7 +47,7 @@ import { LivePanel } from "../live/LivePanel";
 import { AgendaSettings, MenuNotes, hasMenuNotes } from "../components/AgendaSettings";
 import type { Live } from "../live/useLive";
 
-type View = { kind: "intro" } | { kind: "topic"; part: number; index: number } | { kind: "summary" };
+type View = { kind: "intro" } | { kind: "topic"; part: number; index: number } | { kind: "summary" } | { kind: "triage" };
 
 const WORKSHEET_URL = "https://wantsandwonts.com/polyamory-agreements-worksheet/";
 
@@ -100,6 +102,8 @@ export const DiscussPage = ({
   const [view, setView] = useState<View>({ kind: "intro" });
   // On a phone the topic comes first: area notes start closed, and Back/Next stay on screen.
   const narrow = useNarrow();
+  // Prototype: plan the talk one topic at a time first (src/flags.ts, `?triage=on`).
+  const triage = flagOn("triage");
   const [copied, setCopied] = useState<"summary" | "link" | null>(null);
   const [worksheetShareStatus, setWorksheetShareStatus] = useState<"copied" | "manual" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -264,8 +268,28 @@ export const DiscussPage = ({
         <TipsPanel />
 
         <div className="discuss-actions">
-          <button type="button" className="button-primary" onClick={() => start(covered > 0 ? next : { part: 0, index: 0 })}>
-            {covered > 0 ? `▶ Continue (${covered} of ${agenda.length} done)` : "▶ Start"}
+          {triage && (
+            <button
+              type="button"
+              className="button-primary"
+              onClick={() => {
+                track("talk_triage_started", { topic_count: agenda.length });
+                setView({ kind: "triage" });
+              }}
+            >
+              ▶ Plan it one topic at a time
+            </button>
+          )}
+          <button
+            type="button"
+            className={triage ? undefined : "button-primary"}
+            onClick={() => start(covered > 0 ? next : { part: 0, index: 0 })}
+          >
+            {covered > 0
+              ? `${triage ? "" : "▶ "}Continue (${covered} of ${agenda.length} done)`
+              : triage
+                ? "Skip planning: start talking"
+                : "▶ Start"}
           </button>
           {covered > 0 && (
             <button type="button" onClick={() => setView({ kind: "summary" })}>
@@ -422,6 +446,26 @@ export const DiscussPage = ({
         ) : platform().aiTeaser ? (
           <AiPrepTeaser />
         ) : null}
+        <SafetyNote />
+      </div>
+    );
+  }
+
+  if (view.kind === "triage") {
+    return (
+      <div className="discuss-page">
+        <TalkTriage
+          agenda={agenda}
+          conversation={conversation}
+          names={names}
+          me={me}
+          onChange={(c) => onChange(c.parts.length > 0 ? c : setParts(c, suggested))}
+          onStart={() => start(firstOpen())}
+          onLeave={() => setView({ kind: "intro" })}
+          onDecided={(n) =>
+            track("talk_triage_finished", { talk_count: n.talk, settled_count: n.settled, later_count: n.later })
+          }
+        />
         <SafetyNote />
       </div>
     );
@@ -662,7 +706,12 @@ export const DiscussPage = ({
   const nextPart = parts.findIndex((p, i) => i > view.part && p.topics.length > 0 && !p.part?.done);
   const firstOfArea = topics.findIndex((t) => t.group === topic.group) === view.index;
   const area = areas.find((a) => a.group === topic.group);
-  const go = (index: number) => {
+  const go = (requested: number) => {
+    let index = requested;
+    // With the triage prototype, Next skips topics already settled or set aside.
+    if (triage && requested > view.index) {
+      while (index < topics.length && isCovered(record.topics[topics[index]!.key])) index++;
+    }
     if (index < 0) return setView({ kind: "intro" });
     if (index < topics.length) return setView({ kind: "topic", part: view.part, index });
     // End of this part: mark it done, then the next part or the summary.

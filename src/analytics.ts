@@ -143,6 +143,8 @@ export type AnalyticsEvent =
   | { name: "compare_sorted"; params: { sort: "menu" | "difference" } }
   // Guided discussion
   | { name: "discussion_started"; params: { topic_count: number; menu_count: number; resumed: boolean } }
+  | { name: "talk_triage_started"; params: { topic_count: number } }
+  | { name: "talk_triage_finished"; params: { talk_count: number; settled_count: number; later_count: number } }
   | {
       name: "discussion_summary_viewed";
       params: {

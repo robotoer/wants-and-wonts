@@ -1,4 +1,5 @@
 import { startApp } from "./start";
+import { readFlagsFromUrl } from "./flags";
 import { startAnalytics } from "./analytics-bootstrap";
 import { captureImportFragment } from "./handoff/receive";
 import { captureGiftFragment } from "./sync/gift-link";
@@ -9,6 +10,9 @@ captureImportFragment();
 captureGiftFragment();
 window.addEventListener("popstate", () => captureGiftFragment());
 window.addEventListener("hashchange", () => captureGiftFragment());
+
+// Prototype switches (src/flags.ts): `?triage=on` and so on.
+readFlagsFromUrl();
 
 startAnalytics();
 startApp();
