@@ -121,7 +121,7 @@ GA only shows event parameters in reports after they're registered.
    - `link_kind` (which kind of link on a guide page was followed, PR-6)
    - `how`, `method` (supporter sync: how sync was turned on, and how a device joined)
    - `setting` (which conversation setting was changed)
-   - `via` (what brought the visit, from [`src/visit.ts`](../src/visit.ts): `template_link`, `menu_link`, `compare_link`, `conversation_link`, `live_invite`, `gift`, `pairing`, `campaign`, `search`, `ai_assistant`, `referral`, `resource_page`, `direct`). It's added to `menu_progress`, `link_copied`, `native_share_used`, `comparison_shown`, `discussion_started`, `conversation_saved` and `checkout_completed`, so you can see whether people who came from an ad, a search or a shared link go on to finish, share and compare.
+   - `via` (what brought the visit, from [`src/visit.ts`](../src/visit.ts): `template_link`, `menu_link`, `compare_link`, `conversation_link`, `live_invite`, `gift`, `pairing`, `campaign`, `search`, `ai_assistant`, `referral`, `resource_page`, `direct`). It's added to `menu_progress`, `link_copied`, `native_share_used`, `comparison_shown`, `discussion_started`, `conversation_saved` and `checkout_completed`, so you can see whether people who came from an ad, a search or a shared link go on to finish, share and compare. `ai_assistant` comes from the referrer or from an assistant's own tag (ChatGPT adds `utm_source=chatgpt.com`, often without a referrer). Before 9 December 2026 a tag with a "." was dropped, so those ChatGPT visits counted as `direct` here and in GA's source report.
 
    And one with scope **User**: `network_type` (user property `network_type`, PR-5).
 

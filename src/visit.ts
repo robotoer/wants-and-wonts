@@ -40,8 +40,11 @@ export const VIA_EVENTS: readonly string[] = [
 ];
 
 export const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
-/** Lower-case letters, digits, "_" and "-", at most 40: room for a name, not a sentence. */
-export const CAMPAIGN_VALUE = /^[a-z0-9_-]{1,40}$/;
+/**
+ * Lower-case letters, digits, ".", "_" and "-", at most 40: room for a name, not a
+ * sentence. The "." is for site names: ChatGPT tags its links `utm_source=chatgpt.com`.
+ */
+export const CAMPAIGN_VALUE = /^[a-z0-9._-]{1,40}$/;
 
 const AI_HOSTS = /(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|you\.com)$/;
 const SEARCH_HOSTS =
@@ -83,6 +86,10 @@ export const viaOf = (place: Place, referrer: string): Via => {
   if ((place.pathname === "/talk" || place.pathname === "/discuss") && place.hash.startsWith("#c=")) return "conversation_link";
   if (place.pathname.startsWith("/gift")) return "gift";
   if (place.pathname === "/pair") return "pairing";
+  // An assistant's own tag (ChatGPT adds utm_source=chatgpt.com), which often comes
+  // without a referrer: an AI visit, not one of our campaigns.
+  const source = query.get("utm_source");
+  if (source && CAMPAIGN_VALUE.test(source) && AI_HOSTS.test(source)) return "ai_assistant";
   if (campaignQuery(place.search)) return "campaign";
   const host = hostOf(referrer);
   if (host && referrer.startsWith(place.origin)) {
