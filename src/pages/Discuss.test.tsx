@@ -5,6 +5,7 @@ import { CoachError } from "../coach";
 import { encodeMenuSlug } from "../compare-slug";
 import { Conversation, loadConversation, newConversation, saveConversation, updateAreaNotes } from "../conversation";
 import { resetPlatform, setPlatform } from "../platform";
+import { readFlagsFromUrl, resetFlags } from "../flags";
 import { DiscussPage } from "./Discuss";
 
 const MENUS = [
@@ -56,6 +57,32 @@ describe("DiscussPage (DS-1..DS-8)", () => {
   });
   afterAll(() => {
     delete (window as unknown as { gtag?: typeof gtag }).gtag;
+  });
+
+  it("triage prototype: off by default; with ?triage=on, plan one topic at a time, and Next skips settled topics", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: /Plan it one topic at a time/ })).not.toBeInTheDocument();
+    document.body.innerHTML = "";
+    readFlagsFromUrl("?triage=on");
+    try {
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "▶ Plan it one topic at a time" }));
+      expect(gtag).toHaveBeenCalledWith("event", "talk_triage_started", { topic_count: 3 });
+      // Kids (conflict) first: talk about it; then Pets and Kissing are set aside.
+      expect(screen.getByRole("heading", { level: 1, name: "Kids" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Talk about it/ }));
+      fireEvent.click(screen.getByRole("button", { name: /same page/ }));
+      fireEvent.click(screen.getByRole("button", { name: /same page/ }));
+      fireEvent.click(screen.getByRole("button", { name: "▶ Start talking" }));
+      expect(screen.getByRole("heading", { level: 1, name: "Kids" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("radio", { name: /Compromise/ }));
+      // Kids was the only topic left to talk about: Next finishes.
+      fireEvent.click(screen.getByRole("button", { name: /Next ▶|Finish/ }));
+      expect(screen.getByRole("heading", { level: 1, name: "Your discussion" })).toBeInTheDocument();
+    } finally {
+      readFlagsFromUrl("?triage=off");
+      resetFlags();
+    }
   });
 
   it("the summary says when nothing is noted yet, and lists what's still to talk about", () => {
