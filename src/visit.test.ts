@@ -36,6 +36,17 @@ describe("how a visit began (via)", () => {
     expect(at("/menu?encoded=a:b&utm_source=reddit", "https://www.reddit.com/")).toBe("menu_link");
   });
 
+  it("an assistant's own tag is an AI visit, even without a referrer", () => {
+    expect(at("/define-the-relationship/?utm_source=chatgpt.com")).toBe("ai_assistant");
+    expect(at("/?utm_source=perplexity.ai")).toBe("ai_assistant");
+    expect(at("/?utm_source=chatgpt.com", "https://chatgpt.com/")).toBe("ai_assistant");
+    // Other sites' names are ordinary campaign tags.
+    expect(at("/?utm_source=reddit.com")).toBe("campaign");
+    expect(at("/?utm_source=notchatgpt.com")).toBe("campaign");
+    // A shared link still wins.
+    expect(at("/menu?encoded=a:b&utm_source=chatgpt.com")).toBe("menu_link");
+  });
+
   it("a menu link without answers is a template someone was sent (first link only)", () => {
     startVisit({ pathname: "/menu", search: "?encoded=a:b", hash: "", origin: "https://wantsandwonts.com" }, "");
     noteOpenedLink(false);
@@ -61,6 +72,12 @@ describe("campaign tags", () => {
     expect(campaignQuery("?utm_source=" + "a".repeat(41))).toBe("");
     expect(campaignQuery("?utm_source=UPPER")).toBe("");
     expect(campaignQuery("")).toBe("");
+  });
+
+  it("keeps site names with a dot, like ChatGPT's utm_source=chatgpt.com", () => {
+    expect(campaignQuery("?utm_source=chatgpt.com")).toBe("?utm_source=chatgpt.com");
+    expect(campaignQuery("?utm_source=chatgpt.com&utm_term=Zqx")).toBe("?utm_source=chatgpt.com");
+    expect(campaignQuery("?utm_source=Zqx.Ana loves.kissing")).toBe("");
   });
 
   it("remembers the first page's tags for the visit", () => {
