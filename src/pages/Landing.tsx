@@ -274,7 +274,7 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
         <h2 id="keys">Keyboard friendly</h2>
         <p>
           In the editor, use <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>j</kbd> <kbd>k</kbd> to
-          move, <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> to type and{" "}
+          move, <kbd>1</kbd>–<kbd>5</kbd> to answer, <kbd>Enter</kbd> to type and{" "}
           <kbd>u</kbd> to undo. Press <kbd>?</kbd> for the full list.
         </p>
       </section>

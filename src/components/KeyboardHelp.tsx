@@ -56,7 +56,7 @@ export const KeyboardHelp = ({ onClose }: { onClose: () => void }) => {
           </button>
         </div>
         <p className="keyboard-help-intro">
-          Highlight a row with ↑/↓ or j/k, then answer with 1–4. Press Enter to type, Esc
+          Highlight a row with ↑/↓ or j/k, then answer with 1–5. Press Enter to type, Esc
           to stop typing.
         </p>
         <div className="keyboard-help-sections">
