@@ -26,8 +26,8 @@ The link format is documented in [`public/llms.txt`](public/llms.txt), which is 
 You need Node 26 (see `.nvmrc`). Yarn 4 is checked into `.yarn/releases`, so any `yarn` on your path will hand off to it.
 
 ```bash
-git clone https://github.com/robotoer/relationship-menu.git
-cd relationship-menu
+git clone https://github.com/robotoer/wants-and-wonts.git
+cd wants-and-wonts
 yarn install
 yarn start            # dev server (Vite) on http://localhost:5173
 ```

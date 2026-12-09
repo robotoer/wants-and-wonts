@@ -493,7 +493,7 @@ export const SupportPage = ({
         </li>
         <li>
           Report bugs or ideas, or star the project, on{" "}
-          <a href="https://github.com/robotoer/relationship-menu" target="_blank" rel="noreferrer">
+          <a href="https://github.com/robotoer/wants-and-wonts" target="_blank" rel="noreferrer">
             GitHub
           </a>
           .
