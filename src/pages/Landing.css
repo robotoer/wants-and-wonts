@@ -199,6 +199,27 @@
 .landing-chip.outcome-agreed { background: var(--zone-aligned); color: var(--c-white); }
 .landing-chip.outcome-compromise { background: var(--zone-quick); }
 .landing-chip.outcome-revisit { border-style: dashed; }
+/* Talk it through's chips open the Talk it through page. */
+.landing-chip-link {
+  display: inline-block;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 0 var(--c-ink);
+  transition: transform 0.1s;
+}
+.landing-chip-link::after {
+  content: " ▶";
+}
+.landing-chip-link:hover,
+.landing-chip-link:focus-visible {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: translate(-1px, -1px);
+}
+.landing-chip.outcome-agreed.landing-chip-link:hover { color: var(--c-white); }
+@media (prefers-reduced-motion: reduce) {
+  .landing-chip-link { transition: none; }
+}
 
 /* Numbered steps as "levels". */
 .landing-steps {

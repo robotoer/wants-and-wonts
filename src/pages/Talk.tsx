@@ -8,6 +8,8 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import "./Library.css";
+import { ConversationList } from "../components/ConversationList";
 import { CoachClient } from "../coach";
 import { DecodedCompareSlug, decodeCompareSlug, encodeMenuSlug, normalizeCompareEntry } from "../compare-slug";
 import {
@@ -43,7 +45,9 @@ type Loaded =
   | { kind: "join-failed"; reason: "expired" | "full" | "gone" | "offline" | "unavailable" | "failed" }
   | { kind: "missing" }
   | { kind: "broken" }
-  | { kind: "too-few" };
+  | { kind: "too-few" }
+  /** Nothing in the address: what Talk it through is, and conversations saved here. */
+  | { kind: "start" };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -78,6 +82,7 @@ const resolve = (hash: string, id: string | null, entries: string[]): Loaded => 
     const c = loadConversation(id);
     return c ? { kind: "ok", conversation: c, saved: true } : { kind: "missing" };
   }
+  if (entries.length === 0) return { kind: "start" };
   const valid = entries
     .map((e) => normalizeCompareEntry(e))
     .filter((e) => decodeCompareSlug(e) !== null);
@@ -245,6 +250,32 @@ export const TalkRoute = ({ coach, live }: { coach?: CoachClient; live?: LiveDep
       <div className="discuss-page">
         <h1>Talk it through</h1>
         <p role="status">Joining the conversation…</p>
+      </div>
+    );
+  }
+
+  if (loaded.kind === "start") {
+    return (
+      <div className="discuss-page talk-start">
+        <h1>Talk it through</h1>
+        <p className="discuss-lead">
+          A guided conversation about your answers: one difference at a time, easiest first, with
+          prompts for each, notes for both of you, and a summary you keep.
+        </p>
+        <ol className="talk-start-steps">
+          <li>Each of you fills in a menu.</li>
+          <li>Compare them: send yours, open theirs.</li>
+          <li>Press “Talk it through” on the comparison.</li>
+        </ol>
+        <div className="discuss-actions">
+          <Link className="button button-primary" to="/compare">
+            ▶ Compare two menus
+          </Link>
+          <Link className="button" to="/menu">
+            Start a menu
+          </Link>
+        </div>
+        <ConversationList />
       </div>
     );
   }

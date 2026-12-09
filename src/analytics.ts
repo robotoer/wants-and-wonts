@@ -70,7 +70,13 @@ const KNOWN_ERROR_NAMES = [
 export type ErrorType = (typeof KNOWN_ERROR_NAMES)[number] | "other_error" | "non_error" | "unknown";
 
 /** Buttons on the landing page: where they are, and where they go. */
-export type LandingButton = "hero_start" | "hero_compare" | "hero_library" | "footer_start" | "footer_compare";
+export type LandingButton =
+  | "hero_start"
+  | "hero_compare"
+  | "hero_library"
+  | "footer_start"
+  | "footer_compare"
+  | "talk_chip";
 
 /** Where a link on a guide page goes (src/guide-page.ts): never the link itself. */
 export type GuideLinkKind = "template" | "blank_menu" | "compare" | "guide" | "home" | "other";

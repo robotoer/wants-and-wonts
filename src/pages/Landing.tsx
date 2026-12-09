@@ -108,8 +108,15 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
             </p>
             <ul className="landing-chips" aria-label="Where a topic can land">
               {EXAMPLE_OUTCOMES.map((outcome) => (
-                <li key={outcome} className={`landing-chip outcome-${outcome}`}>
-                  {outcomeLabel(outcome)}
+                <li key={outcome}>
+                  <Link
+                    className={`landing-chip landing-chip-link outcome-${outcome}`}
+                    to="/talk"
+                    onClick={clicked("talk_chip")}
+                  >
+                    {outcomeLabel(outcome)}
+                    <span className="sr-only"> (open Talk it through)</span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -668,6 +668,12 @@ test.describe('Comprehensive Workflow Tests', () => {
       await expect(page.locator('h2:has-text("How it works")')).toBeVisible();
       await expect(page.locator('h2:has-text("What are all these links?")')).toBeVisible();
       await expect(page.locator('h2:has-text("Where does my menu go?")')).toBeVisible();
+
+      // Talk it through's chips open the Talk it through page, which says how to start.
+      await page.getByRole('list', { name: 'Where a topic can land' }).getByRole('link', { name: /Agreed/ }).click();
+      await expect(page).toHaveURL(/\/talk$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Talk it through' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /Compare two menus/ })).toBeVisible();
     });
 
     test('Menu page Compare link navigates to compare with current menu', async ({ page }) => {
