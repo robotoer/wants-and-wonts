@@ -42,6 +42,28 @@ const open = async (path: string) => {
 describe("conversation route (spec §7c)", () => {
   beforeEach(() => localStorage.clear());
 
+  it("with nothing to open, /talk says what Talk it through is and how to start one", async () => {
+    await open("/talk");
+    expect(screen.getByRole("heading", { level: 1, name: "Talk it through" })).toBeInTheDocument();
+    expect(screen.getByText(/one difference at a time/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Compare two menus/ })).toHaveAttribute("href", "/compare");
+    expect(screen.queryByText(/needs two or more menus/)).not.toBeInTheDocument();
+    // Nothing saved yet: no list of conversations.
+    expect(screen.queryByRole("heading", { name: "Your conversations" })).not.toBeInTheDocument();
+  });
+
+  it("/talk lists the conversations saved in this browser", async () => {
+    saveConversation(newConversation([ana, ben], 1000, ID));
+    await open("/talk");
+    expect(screen.getByRole("heading", { name: "Your conversations" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ana/ })).toHaveAttribute("href", `/talk?id=${ID}`);
+  });
+
+  it("a link with too few menus still says so", async () => {
+    await open(`/discuss?encoded=${encodeURIComponent(ana)}`);
+    expect(screen.getByText(/needs two or more menus/)).toBeInTheDocument();
+  });
+
   it("CV-2: Talk it through from Compare starts a conversation, saved with the first note", async () => {
     await open(`/discuss?encoded=${encodeURIComponent(ana)}&encoded=${encodeURIComponent(ben)}`);
     expect(screen.getByRole("heading", { level: 1, name: "Talk it through" })).toBeInTheDocument();

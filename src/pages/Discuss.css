@@ -811,3 +811,15 @@
   border-style: dashed;
   box-shadow: none;
 }
+
+/* /talk with nothing to open (Talk.tsx): how a conversation starts. */
+.talk-start-steps {
+  margin: 1rem 0 1.25rem;
+  padding-left: 1.5rem;
+}
+.talk-start-steps li {
+  margin: 0.35rem 0;
+}
+.talk-start .library-conversations {
+  margin-top: 2rem;
+}
