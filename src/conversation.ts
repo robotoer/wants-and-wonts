@@ -861,6 +861,13 @@ export const conversationVersion = (c: Conversation) => hashString(JSON.stringif
 const answerText = (v: Topic["values"][number]) =>
   v ? COMPARE_VALUE_LABELS[compareValueClass(v)] : v === null ? "not on menu" : "no answer";
 
+/**
+ * The last line of every copied, downloaded or printed summary. Summaries reach people
+ * who weren't in the app (a partner's notes, a metamour, a therapist), so they say where
+ * they came from. A plain address, no tracking tags: it's a private record.
+ */
+export const SUMMARY_CREDIT = "Made with Wants & Won'ts, a free relationship menu you each fill in, then compare: https://wantsandwonts.com/";
+
 /** The whole conversation as Markdown: parts, area notes, topics and comments. */
 export const conversationSummary = (c: Conversation, agenda: Topic[], names: string[], date = new Date(c.updatedAt)) => {
   const who = (by: number | null) => (by === null ? "Someone" : names[by] ?? `Person ${by + 1}`);
@@ -919,5 +926,6 @@ export const conversationSummary = (c: Conversation, agenda: Topic[], names: str
       lines.push(``);
     }
   });
+  lines.push(`---`, ``, SUMMARY_CREDIT, ``);
   return lines.join("\n");
 };
