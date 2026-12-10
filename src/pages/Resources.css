@@ -202,6 +202,22 @@
   background: var(--c-yellow);
 }
 
+.resource-answer--soft {
+  background: var(--pref-soft-no);
+}
+
+.resource-answer--off {
+  background: var(--pref-off-limits);
+  color: var(--c-white);
+}
+
+/* Who wrote the guide and when it last changed, under the opening paragraph. */
+.resource-main .resource-byline {
+  margin-top: 0.8rem;
+  color: var(--c-mist);
+  font-size: 0.95em;
+}
+
 .resource-callout {
   max-width: 63ch;
   margin: 1.1rem 0;
