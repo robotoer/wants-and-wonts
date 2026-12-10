@@ -81,6 +81,23 @@ describe("PR-6: every guide page is built, listed and measured", () => {
     for (const other of GUIDE_PAGES) expect(html, `${path} should link to ${other}`).toContain(`href="${other}"`);
   });
 
+  // Bing reads <lastmod> as a freshness signal, and Google asks pages to say who wrote them.
+  // One date per guide, in three places: the visible "Last updated", the page's dateModified
+  // and the sitemap. Change all three only when the guide's content changes.
+  it.each(GUIDE_PAGES)("%s says who wrote it and when it last changed, the same date everywhere", (path) => {
+    const html = pages[`..${path}index.html`];
+    const shown = html.match(/class="resource-byline">[\s\S]*?<time datetime="(\d{4}-\d{2}-\d{2})">/)?.[1];
+    expect(shown, `${path} needs a byline with a <time datetime>`).toBeDefined();
+    expect(html).toContain(`"dateModified": "${shown}"`);
+    expect(Object.values(sitemap)[0]).toContain(`<loc>${ORIGIN}${path}</loc><lastmod>${shown}</lastmod>`);
+  });
+
+  it("gives every sitemap entry a lastmod date", () => {
+    const entries = Object.values(sitemap)[0].match(/<url>.*?<\/url>/g) ?? [];
+    expect(entries.length).toBe(GUIDE_PAGES.length + 1);
+    for (const entry of entries) expect(entry).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod><\/url>$/);
+  });
+
   it("and no other page at the root is a guide page", () => {
     const guides = Object.entries(pages)
       .filter(([, html]) => html.includes('<body class="resource-page">'))

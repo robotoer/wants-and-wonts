@@ -133,7 +133,7 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
           <a className="button" href="/define-the-relationship/">Define the relationship</a>
           <a className="button" href="/relationship-boundaries-list/">Relationship boundaries list</a>
           <a className="button" href="/relationship-check-in-questions/">Check-in questions</a>
-          <a className="button" href="/polyamory-agreements-worksheet/">Polyamory agreements worksheet</a>
+          <a className="button" href="/polyamory-agreements-worksheet/">Polyamory agreement template</a>
           <a className="button" href="/for-therapists/">For therapists</a>
         </div>
       </section>

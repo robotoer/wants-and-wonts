@@ -14,11 +14,13 @@ test("the homepage leads to both public resources and clinicians can open the wo
   await page.getByRole("link", { name: "Open the client worksheet", exact: true }).click();
 
   await expect(page).toHaveURL(new RegExp(`${worksheetPath}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free polyamory agreements worksheet");
-  const prompts = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Five prompts to get started" }),
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Polyamory agreement template: examples by topic");
+  // The examples are the template's own items, in its seven groups.
+  const examples = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Polyamory agreement examples by topic" }),
   });
-  await expect(prompts.locator("ol > li")).toHaveCount(5);
+  await expect(examples.locator("h3")).toHaveCount(7);
+  await expect(examples.locator("ul > li")).toHaveCount(36);
   const example = page.getByRole("table", { name: "Fictional answers from Jules and Sam" });
   await expect(example.getByRole("columnheader", { name: "Jules" })).toBeVisible();
   await expect(example.getByRole("columnheader", { name: "Sam" })).toBeVisible();
@@ -26,7 +28,7 @@ test("the homepage leads to both public resources and clinicians can open the wo
 
 test("the worksheet starts a blank built-in template and preserves an existing answered copy", async ({ page }) => {
   await page.goto(worksheetPath);
-  const openTemplate = page.getByRole("link", { name: "Open the blank template", exact: true }).first();
+  const openTemplate = page.getByRole("link", { name: "Open the agreement template", exact: true }).first();
   await expect(openTemplate).toHaveAttribute("href", templatePath);
   await openTemplate.click();
 
@@ -71,7 +73,7 @@ test("the worksheet offers a way back when browser storage is blocked", async ({
     });
   });
   await page.goto(worksheetPath);
-  await page.getByRole("link", { name: "Open the blank template", exact: true }).click();
+  await page.getByRole("link", { name: "Open the agreement template", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Check that this site can use browser storage");
   await page.getByRole("link", { name: "Browse menu templates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pick a starting point" })).toBeVisible();
