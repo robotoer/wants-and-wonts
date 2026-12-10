@@ -29,6 +29,7 @@ import {
   conversationAgenda,
   conversationLink,
   conversationSummary,
+  SUMMARY_CREDIT,
   minutesFor,
   moveTopic,
   partsWithTopics,
@@ -639,6 +640,7 @@ export const DiscussPage = ({
             </>
           );
         })()}
+        <p className="discuss-print-credit">{SUMMARY_CREDIT}</p>
         <div className="discuss-actions">
           <button
             type="button"

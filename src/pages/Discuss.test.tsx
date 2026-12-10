@@ -183,6 +183,16 @@ describe("DiscussPage (DS-1..DS-8)", () => {
     await screen.findByRole("button", { name: "Copied!" });
     expect(writeText.mock.calls[0][0]).toContain("## Agreed");
     expect(writeText.mock.calls[0][0]).toContain("**Kissing**");
+    expect(writeText.mock.calls[0][0]).toMatch(/\n---\n\nMade with Wants & Won'ts, .*: https:\/\/wantsandwonts\.com\/\n$/);
+  });
+
+  it("prints where the summary came from, which the screen doesn't need", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "▶ Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Summary" }));
+    const credit = screen.getByText(/^Made with Wants & Won'ts/);
+    expect(credit).toHaveClass("discuss-print-credit");
+    expect(credit).toHaveTextContent("https://wantsandwonts.com/");
   });
 
   describe("sharing the public worksheet", () => {
