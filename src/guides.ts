@@ -6,12 +6,14 @@
  */
 export const GUIDE_PAGES = [
   "/relationship-menu/",
+  "/printable-relationship-menu/",
   "/relationship-anarchy-smorgasbord/",
   "/non-escalator-relationship/",
   "/define-the-relationship/",
   "/relationship-boundaries-list/",
   "/relationship-check-in-questions/",
   "/polyamory-agreements-worksheet/",
+  "/friendship-menu/",
   "/for-therapists/",
 ] as const;
 

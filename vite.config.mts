@@ -17,6 +17,8 @@ export default defineConfig({
     defineTheRelationship: resolve(import.meta.dirname, "define-the-relationship/index.html"),
     boundaries: resolve(import.meta.dirname, "relationship-boundaries-list/index.html"),
     checkIn: resolve(import.meta.dirname, "relationship-check-in-questions/index.html"),
+    printable: resolve(import.meta.dirname, "printable-relationship-menu/index.html"),
+    friendship: resolve(import.meta.dirname, "friendship-menu/index.html"),
   },
   // The Worker serves this folder as static files (server/wrangler.toml, HO-1).
   build: { outDir: "build" },

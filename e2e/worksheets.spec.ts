@@ -123,6 +123,16 @@ for (const guide of [
     heading: "Relationship check-in questions, and a menu to revisit",
     start: "Start a relationship menu",
   },
+  {
+    path: "/friendship-menu/",
+    heading: "Friendship menu: a relationship menu for friends and queerplatonic partners",
+    start: "Start a friendship menu",
+  },
+  {
+    path: "/printable-relationship-menu/",
+    heading: "Printable relationship menu: a free template to fill in by hand",
+    start: "Fill it in online",
+  },
 ]) {
   test(`the ${guide.path} guide is linked from the relationship menu guide and opens its template`, async ({ page }) => {
     await page.goto("/relationship-menu/");
@@ -136,3 +146,41 @@ for (const guide of [
     await expect(page.locator(".menu-item").first()).toBeVisible();
   });
 }
+
+test("the printable relationship menu prints only the menu, from its own button", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { printed: number }).printed = 0;
+    window.print = () => {
+      (window as unknown as { printed: number }).printed += 1;
+    };
+  });
+  await page.goto("/printable-relationship-menu/");
+  const sheet = page.locator(".print-sheet");
+  // Six groups of the template's 30 items, then empty rows for your own.
+  await expect(sheet.getByRole("table")).toHaveCount(7);
+  await expect(sheet.locator('tbody th[scope="row"]')).toHaveCount(30);
+
+  const print = page.getByRole("button", { name: "Print this menu", exact: true });
+  await print.click();
+  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(sheet).toBeVisible();
+  await expect(page.locator(".resource-nav")).toBeHidden();
+  await expect(page.locator(".resource-footer")).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+  await expect(print).toBeHidden();
+  await expect(page.getByRole("link", { name: "Open this menu online", exact: true })).toBeHidden();
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the printable relationship menu shows the whole menu, and no print button that would do nothing", async ({
+    page,
+  }) => {
+    await page.goto("/printable-relationship-menu/");
+    await expect(page.locator(".print-sheet").getByRole("table")).toHaveCount(7);
+    await expect(page.getByRole("button", { name: "Print this menu", exact: true })).toBeHidden();
+  });
+});

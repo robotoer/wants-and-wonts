@@ -1,0 +1,94 @@
+import { ANSWER_CHOICES } from "./answer-choices";
+import { MENU_TEMPLATES } from "./templates";
+
+/**
+ * Guide pages that show a template's items word for word. Each names its template
+ * with data-template, so the page and the template can't drift apart.
+ */
+const pages = import.meta.glob(["../printable-relationship-menu/index.html", "../friendship-menu/index.html"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+const parse = (file: string): Document => {
+  expect(pages[file], `missing ${file}`).toBeDefined();
+  return new DOMParser().parseFromString(pages[file], "text/html");
+};
+
+/** An element's text as the template would write it: the pages use ’, the templates '. */
+const text = (element: Element) => (element.textContent ?? "").replace(/\s+/g, " ").trim().replaceAll("’", "'");
+
+/** The template a page names, as groups of items in order. */
+const templateGroups = (id: string | null) => {
+  const template = MENU_TEMPLATES.find((t) => t.id === id);
+  expect(template, `no template "${id}"`).toBeDefined();
+  return Object.entries(template!.groups).map(([name, items]) => ({ name, items }));
+};
+
+describe("the printable relationship menu", () => {
+  const doc = parse("../printable-relationship-menu/index.html");
+  const sheet = doc.querySelector(".print-sheet[data-template]")!;
+  const id = sheet?.getAttribute("data-template") ?? null;
+  const tables = () => Array.from(sheet.querySelectorAll("table"));
+
+  it("lists exactly its template's items, in the template's groups and order", () => {
+    const listed = tables()
+      .filter((table) => table.querySelector('tbody th[scope="row"]'))
+      .map((table) => ({
+        name: text(table.querySelector("caption")!),
+        items: Array.from(table.querySelectorAll('tbody th[scope="row"]'), text),
+      }));
+    expect(listed).toEqual(templateGroups(id));
+  });
+
+  it("ends with empty rows for your own items", () => {
+    const own = tables().at(-1)!;
+    expect(text(own.querySelector("caption")!)).toBe("Your own items");
+    expect(own.querySelectorAll('th[scope="row"]')).toHaveLength(0);
+    expect(own.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
+  });
+
+  it("gives every row an empty box for each of the five answers, and room for a note", () => {
+    for (const table of tables()) {
+      const columns = Array.from(table.querySelectorAll("thead th"), text);
+      expect(columns).toEqual(["Item", ...ANSWER_CHOICES.map((choice) => choice.label), "Notes"]);
+      for (const row of Array.from(table.querySelectorAll("tbody tr"))) {
+        expect(row.children).toHaveLength(columns.length);
+        expect(Array.from(row.querySelectorAll("td"), text).join("")).toBe("");
+      }
+    }
+  });
+
+  it("explains the five answers the way the app does", () => {
+    const key = Array.from(sheet.querySelectorAll(".print-key > div"), (entry) => ({
+      label: text(entry.querySelector("dt")!),
+      meaning: text(entry.querySelector("dd")!),
+    }));
+    expect(key).toEqual(ANSWER_CHOICES.map(({ label, meaning }) => ({ label, meaning })));
+  });
+
+  it("opens the same template online, and no other", () => {
+    const links = Array.from(doc.querySelectorAll('a[href^="/menu"]'), (a) => a.getAttribute("href"));
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) expect(href).toBe(`/menu?template=${id}`);
+  });
+});
+
+describe("the friendship menu guide", () => {
+  const doc = parse("../friendship-menu/index.html");
+  const list = doc.querySelector("[data-template]")!;
+  const id = list?.getAttribute("data-template") ?? null;
+
+  it("lists exactly its template's items, in the template's groups and order", () => {
+    const listed = Array.from(list.querySelectorAll("h3"), (heading) => ({
+      name: text(heading),
+      items: Array.from(heading.nextElementSibling?.querySelectorAll("li") ?? [], text),
+    }));
+    expect(listed).toEqual(templateGroups(id));
+  });
+
+  it("starts that template", () => {
+    expect(doc.querySelector(".resource-hero .button-primary")?.getAttribute("href")).toBe(`/menu?template=${id}`);
+  });
+});
