@@ -51,8 +51,16 @@ export const CompareOverview = ({
   /** Save / share controls shown with "Talk it through" (CV-1). */
   actions?: ReactNode;
 }) => {
-  const { total, zones, focus, sharedWants, sharedLimits, byGroup, people } =
-    insights;
+  const {
+    total,
+    zones,
+    focus,
+    sharedWants,
+    sharedSoftNos,
+    sharedLimits,
+    byGroup,
+    people,
+  } = insights;
   const needTalk = zones.conflict + zones.talk;
   const two = names.length === 2;
   const others = (i: number) => (two ? names[1 - i] : "everyone else");
@@ -224,7 +232,8 @@ export const CompareOverview = ({
         <div className="overview-stack">
           <div className="overview-panel overview-aligned">
             <h3>Where you're aligned</h3>
-            {sharedWants.length + sharedLimits.length === 0 ? (
+            {sharedWants.length + sharedSoftNos.length + sharedLimits.length ===
+            0 ? (
               <p className="overview-quiet">
                 No item has the same answer from everyone yet.
               </p>
@@ -239,6 +248,17 @@ export const CompareOverview = ({
                       </span>
                     </h4>
                     <ItemChips items={sharedWants} limit={ALIGNED_LIMIT} />
+                  </>
+                )}
+                {sharedSoftNos.length > 0 && (
+                  <>
+                    <h4>
+                      Everyone would rather not{" "}
+                      <span className="overview-count">
+                        {sharedSoftNos.length}
+                      </span>
+                    </h4>
+                    <ItemChips items={sharedSoftNos} limit={ALIGNED_LIMIT} />
                   </>
                 )}
                 {sharedLimits.length > 0 && (

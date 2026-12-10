@@ -83,6 +83,11 @@ test.describe("Mobile Responsive", () => {
     // Hamburger button should be visible on mobile
     const hamburger = page.locator("button.hamburger");
     await expect(hamburger).toBeVisible();
+    // Its three lines show: the base button's gap once squeezed them to nothing.
+    const lineHeights = await hamburger
+      .locator(".hamburger-line")
+      .evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().height));
+    expect(lineHeights).toEqual([4, 4, 4]);
 
     // Desktop nav links should be hidden
     await expect(page.locator(".navbar-desktop-link").first()).not.toBeVisible();

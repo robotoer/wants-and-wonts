@@ -78,7 +78,10 @@
   min-height: 0;
   width: 44px;
   height: 44px;
-  padding: 10px 8px;
+  /* 24px inside the border for three 4px lines, spaced by space-between. The base
+     button's gap would add 16px more and squeeze the lines to nothing. */
+  padding: 6px 8px;
+  gap: 0;
   flex-direction: column;
   justify-content: space-between;
   /* The base button style centers children, which would shrink the lines to 0. */
@@ -94,13 +97,13 @@
 }
 
 .hamburger.open .hamburger-line:nth-child(1) {
-  transform: translateY(9px) rotate(45deg);
+  transform: translateY(10px) rotate(45deg);
 }
 .hamburger.open .hamburger-line:nth-child(2) {
   opacity: 0;
 }
 .hamburger.open .hamburger-line:nth-child(3) {
-  transform: translateY(-9px) rotate(-45deg);
+  transform: translateY(-10px) rotate(-45deg);
 }
 
 .navbar-mobile-links {
