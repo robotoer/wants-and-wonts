@@ -833,3 +833,51 @@
 .talk-start .library-conversations {
   margin-top: 2rem;
 }
+
+.conv-part-topics .discuss-summary-group {
+  color: var(--c-mist);
+}
+
+/* One-click callout on Intro to drop unanswered check-in items. */
+.conv-unanswered-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--c-shade);
+  border: 2px dashed var(--c-mist);
+}
+
+/* Styled disclosure for "What do you each mean by this?" (CV-19). */
+.discuss-meanings-disclosure {
+  margin-top: 1.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 2px dashed var(--c-slate);
+  background: #ffffff;
+}
+.discuss-meanings-disclosure summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  color: var(--c-plum);
+  cursor: pointer;
+}
+.discuss-meanings {
+  margin: 0.25rem 0 0;
+  padding: 0 0 0.4rem;
+  border: none;
+}
+.discuss-meanings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+.discuss-meanings-grid .discuss-field {
+  margin-top: 0.5rem;
+}

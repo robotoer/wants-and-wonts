@@ -291,6 +291,16 @@ export const useLive = (
           await fail(e, current);
         }
       }),
-    syncNow: () => sync(),
+    syncNow: () => {
+      if (entryRef.current) {
+        setStatus((s) => ({
+          state: "syncing",
+          members: "members" in s ? s.members : 1,
+          lastSyncAt: "lastSyncAt" in s ? s.lastSyncAt : undefined,
+          unreadable: "unreadable" in s ? s.unreadable : 0,
+        }));
+      }
+      return sync();
+    },
   };
 };

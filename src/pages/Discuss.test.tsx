@@ -157,9 +157,16 @@ describe("DiscussPage (DS-1..DS-8)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Skip for now/ }));
     expect(screen.getByRole("heading", { level: 1, name: "Kids" })).toBeInTheDocument();
 
+    // "Kids" is vague (SV-17), so "What do you each mean by this?" starts open.
+    expect(document.querySelector(".discuss-meanings-disclosure")).toHaveAttribute("open");
     const group = screen.getByRole("group", { name: "What do you each mean by this?" });
     expect(within(group).getByText(/same words can mean different things/)).toBeInTheDocument();
-    fireEvent.change(within(group).getByRole("textbox", { name: "Ana" }), { target: { value: "Not for me, now or later" } });
+    const anaMeaning = within(group).getByRole("textbox", { name: "Ana" });
+    fireEvent.change(anaMeaning, { target: { value: "Not for me, now or later" } });
+    // Clearing the last meaning keeps the disclosure open while editing.
+    fireEvent.change(anaMeaning, { target: { value: "" } });
+    expect(document.querySelector(".discuss-meanings-disclosure")).toHaveAttribute("open");
+    fireEvent.change(anaMeaning, { target: { value: "Not for me, now or later" } });
     fireEvent.change(within(group).getByRole("textbox", { name: "Ben" }), { target: { value: "Maybe in a few years" } });
     expect(Object.values(saved().topics)[0].meanings).toEqual({
       "0": "Not for me, now or later",
