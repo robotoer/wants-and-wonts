@@ -209,8 +209,8 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
       <section className="landing-section" aria-labelledby="links">
         <h2 id="links">What are all these links?</h2>
         <p>
-          Every menu page shows four things you can copy. They all carry the menu
-          inside them, compressed into the address, so nothing needs to be uploaded
+          Open <strong>Share</strong> on any menu page to copy a link or QR code. Links carry
+          the menu inside them, compressed into the address, so nothing needs to be uploaded
           anywhere first.
         </p>
         <dl className="landing-links">
@@ -296,7 +296,8 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
           <Link to="/support" state={{ supportFrom: "landing" }}>
             support the project
           </Link>
-          . Supporters can turn on end-to-end encrypted sync between devices.
+          . Supporters get end-to-end encrypted sync across devices, live shared
+          conversations, and the optional AI conversation coach.
         </p>
       </section>
       )}

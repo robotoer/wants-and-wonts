@@ -2,6 +2,7 @@ import "./Navbar.css";
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { isSupporter, useSync } from "../sync/context";
+import { isReadableFont, setReadableFont } from "../font-preference";
 
 /** A pixel heart: a light outline (for contrast on the dark bar) around a red heart. */
 const PixelHeart = () => (
@@ -32,7 +33,13 @@ export const Navbar = ({
   links?: { to: string; text: string; state?: unknown }[];
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [readable, setReadable] = useState(isReadableFont);
   const { state } = useSync();
+  const toggleFont = () => {
+    const next = !readable;
+    setReadable(next);
+    setReadableFont(next);
+  };
 
   return (
     <nav className="navbar">
@@ -64,6 +71,18 @@ export const Navbar = ({
             {text}
           </NavLink>
         ))}
+        {links && links.length > 0 && (
+          <button
+            type="button"
+            className="navbar-font-toggle navbar-desktop-link"
+            aria-pressed={readable}
+            aria-label="Readable font"
+            title={readable ? "Using readable system font (click for 8-bit pixel font)" : "Switch to readable system font"}
+            onClick={toggleFont}
+          >
+            Aa
+          </button>
+        )}
       </div>
       {menuOpen && links && links.length > 0 && (
         <div className="navbar-mobile-links">
@@ -78,6 +97,14 @@ export const Navbar = ({
               {text}
             </NavLink>
           ))}
+          <button
+            type="button"
+            className="navbar-font-toggle navbar-mobile-font-toggle"
+            aria-pressed={readable}
+            onClick={toggleFont}
+          >
+            {readable ? "Font: Readable (switch to 8-bit)" : "Font: 8-bit (switch to readable)"}
+          </button>
         </div>
       )}
     </nav>

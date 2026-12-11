@@ -122,6 +122,10 @@
   .share-dialog {
     padding: 1rem;
   }
+  .share-dialog-close {
+    width: 44px;
+    height: 44px;
+  }
   .share-step-actions button {
     flex: 1 1 100%;
   }

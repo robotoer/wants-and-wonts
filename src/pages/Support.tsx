@@ -407,6 +407,16 @@ export const SupportPage = ({
           your menus back.
         </li>
         <li>
+          <span className="support-perk-name">Live shared conversations</span>
+          Share a "Talk it through" conversation live so notes, outcomes and comments stay in
+          step on everyone's devices (still end-to-end encrypted).
+        </li>
+        <li>
+          <span className="support-perk-name">AI conversation coach</span>
+          Optional tailored opening and discussion questions for your comparison, only when
+          everyone agrees to what's sent.
+        </li>
+        <li>
           <span className="support-perk-name">A supporter heart</span>
           A small pixel heart in the menu bar, and our thanks.
         </li>
