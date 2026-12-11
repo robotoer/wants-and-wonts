@@ -3,16 +3,24 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { MenuPage } from "./Menu";
-import { RelationshipMenu } from "../model/menu";
+import { Person, RelationshipMenu } from "../model/menu";
 import { applyMenuChange } from "../menu-editing";
 import { MENU_TEMPLATES, templateMenu } from "../templates";
 
 let ids = 0;
 
-/** MenuPage wired to real state, the way App.tsx uses it (with simple undo). */
-const Editor = ({ initial = {} }: { initial?: RelationshipMenu }) => {
+/** MenuPage wired to real state, the way App.tsx uses it (with undo/redo and person info). */
+const Editor = ({
+  initial = {},
+  initialPerson = {},
+}: {
+  initial?: RelationshipMenu;
+  initialPerson?: Person;
+}) => {
   const [menu, setMenu] = useState<RelationshipMenu>(initial);
+  const [person, setPerson] = useState<Person>(initialPerson);
   const [history, setHistory] = useState<RelationshipMenu[]>([]);
+  const [redoStack, setRedoStack] = useState<RelationshipMenu[]>([]);
   return (
     <MemoryRouter>
       <MenuPage
@@ -22,18 +30,33 @@ const Editor = ({ initial = {} }: { initial?: RelationshipMenu }) => {
         templateEncoded="x:z"
         onChange={(change) => {
           setHistory((h) => [...h, menu]);
+          setRedoStack([]);
           setMenu(applyMenuChange(menu, change, () => `item_${++ids}`));
         }}
         onUndo={() => {
           if (history.length) {
+            setRedoStack((r) => [...r, menu]);
             setMenu(history[history.length - 1]);
             setHistory(history.slice(0, -1));
           }
         }}
+        onRedo={() => {
+          if (redoStack.length) {
+            setHistory((h) => [...h, menu]);
+            setMenu(redoStack[redoStack.length - 1]);
+            setRedoStack(redoStack.slice(0, -1));
+          }
+        }}
+        canUndo={history.length > 0}
+        canRedo={redoStack.length > 0}
+        person={person}
+        onChangePerson={setPerson}
         onChangeTitle={() => {}}
-        onUseTemplate={(template) =>
-          setMenu(templateMenu(template))
-        }
+        onUseTemplate={(template) => {
+          setHistory((h) => [...h, menu]);
+          setRedoStack([]);
+          setMenu(templateMenu(template));
+        }}
       />
       <output data-testid="menu">{JSON.stringify(menu)}</output>
     </MemoryRouter>
@@ -49,6 +72,7 @@ const menuState = () => JSON.parse(screen.getByTestId("menu").textContent!);
 describe("MenuPage editing", () => {
   it("typing a new group name creates one group and keeps focus", async () => {
     render(<Editor />);
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
     const input = groupInputs()[0];
     await userEvent.type(input, "Appetizers");
 
@@ -75,6 +99,7 @@ describe("MenuPage editing", () => {
 
   it("supports group names btoa can't encode", async () => {
     render(<Editor />);
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
     await userEvent.type(groupInputs()[0], "愛 💕");
     expect(Object.keys(menuState())).toEqual(["愛 💕"]);
   });
@@ -395,5 +420,103 @@ describe("One question at a time or the full list (ED-24)", () => {
     setWidth(true);
     render(<Editor />);
     expect(screen.queryByRole("group", { name: "How to answer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Template-first onboarding and toolbar ergonomics (NV-3, ED-3, ED-13)", () => {
+  it("leads with Pick a starting point, features Popular starter, and lets users toggle Blank menu / Browse templates", async () => {
+    render(<Editor />);
+    expect(screen.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeInTheDocument();
+    expect(screen.getByText("Popular starter")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Menu title")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
+    expect(screen.getByPlaceholderText("Menu title")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Undo/ })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Browse templates/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeInTheDocument();
+  });
+
+  it("shows live answered progress, filters Unanswered only, and offers a group-delete Undo toast", async () => {
+    render(
+      <Editor
+        initial={{
+          Touch: [
+            { id: "a", item: "Kissing", value: "must-have" },
+            { id: "b", item: "Cuddling" },
+          ],
+          Future: [{ id: "c", item: "Kids", value: "maybe" }],
+        }}
+      />
+    );
+    expect(screen.getByText("2/3 answered")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Unanswered only" }));
+    expect(screen.queryByDisplayValue("Kissing")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Cuddling")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Unanswered only" }));
+    expect(screen.getByDisplayValue("Kissing")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete group: Future" }));
+    expect(screen.getByText(/Deleted group "Future"/)).toBeInTheDocument();
+    const toast = document.querySelector(".menu-undo-toast") as HTMLElement;
+    await userEvent.click(toast.querySelector("button")!);
+    expect(Object.keys(menuState())).toEqual(["Touch", "Future"]);
+  });
+
+  it("keeps person disclosure open when clearing the last filled field", async () => {
+    render(<Editor initial={{ Touch: [{ id: "a", item: "Kissing" }] }} initialPerson={{ name: "Sam" }} />);
+    const disclosure = document.querySelector(".person-disclosure")!;
+    expect(disclosure).toHaveAttribute("open");
+    const nameInput = screen.getByLabelText("Your name");
+    await userEvent.clear(nameInput);
+    expect(nameInput).toHaveValue("");
+    expect(disclosure).toHaveAttribute("open");
+  });
+
+  it("keeps history and undo toast accessible when deleting the last group or undoing a template", async () => {
+    const { unmount } = render(
+      <Editor initial={{ "": [{ id: "a", item: "Kissing" }] }} />
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Delete group:/ }));
+    expect(screen.getByText("Deleted unnamed group.")).toBeInTheDocument();
+    expect(document.querySelector(".menu-toolbar .menu-undo")).toBeEnabled();
+    unmount();
+
+    render(<Editor />);
+    const friendship = MENU_TEMPLATES.find((t) => t.id === "close-friendship")!;
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(friendship.name) }));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Browse templates/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+  });
+
+  it("clears the deletion notice on keyboard edits and retains keyboard-answered rows when filtered", async () => {
+    render(
+      <Editor
+        initial={{
+          Touch: [
+            { id: "a", item: "Kissing", value: "must-have" },
+            { id: "b", item: "Cuddling" },
+          ],
+          Future: [{ id: "c", item: "Kids" }],
+        }}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete group: Future" }));
+    expect(screen.getByText(/Deleted group "Future"/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Unanswered only" }));
+    const rowB = document.querySelector<HTMLElement>('[data-row-key="b"]')!;
+    rowB.focus();
+    await userEvent.keyboard("1");
+
+    expect(screen.queryByText(/Deleted group "Future"/)).not.toBeInTheDocument();
+    expect(document.querySelector('[data-row-key="b"]')).toBeInTheDocument();
+    expect(menuState().Touch[1].value).toBe("must-have");
   });
 });

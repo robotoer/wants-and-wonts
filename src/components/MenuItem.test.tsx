@@ -88,6 +88,15 @@ describe("MenuItem", () => {
     expect(screen.getByPlaceholderText("New item")).toBeInTheDocument();
   });
 
+  it("disables the preference selector on blank or whitespace-only rows until text is entered", () => {
+    const { rerender } = render(<MenuItem item="" onChange={vi.fn()} />);
+    expect(screen.getByRole("combobox")).toBeDisabled();
+    rerender(<MenuItem item="   " onChange={vi.fn()} />);
+    expect(screen.getByRole("combobox")).toBeDisabled();
+    rerender(<MenuItem item="Kissing" onChange={vi.fn()} />);
+    expect(screen.getByRole("combobox")).not.toBeDisabled();
+  });
+
   describe("notes and make-into-group", () => {
     it("opens a note field from the note button and reports typed notes", () => {
       const onChange = vi.fn();

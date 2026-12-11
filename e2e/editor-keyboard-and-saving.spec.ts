@@ -1,6 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { deflate, inflate } from "pako";
-import { getShareValues } from "./helpers";
+import { getShareValues, startBlankMenu } from "./helpers";
 
 // Build links the same way the app does (pako + base64), without the UI.
 const encode = (data: unknown) =>
@@ -82,6 +82,7 @@ test.describe("Keyboard controls", () => {
 
   test("typing mode: Enter adds items one after another", async ({ page }) => {
     await page.goto("/menu");
+    await startBlankMenu(page);
     await page.locator("input.new-group-title").last().fill("Fun");
     const firstItem = page.locator(".menu-group").first().locator(".menu-item-input").last();
     await firstItem.click();
@@ -126,6 +127,7 @@ test.describe("Saving", () => {
     await page.goto("/library");
     await page.click("text=Create New Menu");
     await page.waitForURL("**/menu**");
+    await startBlankMenu(page);
     await page.locator("input.new-group-title").last().fill("Group");
     await page.locator("input.menu-title").fill("Back test");
     await page.goBack();
@@ -169,6 +171,7 @@ test.describe("Library details and person info", () => {
     page,
   }) => {
     await page.goto(menuPath("Mine", { G: [{ item: "Alpha", value: "maybe" }, { item: "Beta" }] }));
+    await page.locator(".person-disclosure > summary").click();
     await page.getByLabel("Your name").fill("Sam");
     await page.getByLabel("Pronouns").fill("they/them");
     await expect(page.locator(".save-status")).toHaveText(/Saved/);

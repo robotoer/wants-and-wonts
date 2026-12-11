@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { deflate } from "pako";
+import { startBlankMenu } from "./helpers";
 
 /**
  * Menus are stored by a random id (spec SY-20, SY-21, SV-5, SV-6, SY-90).
@@ -22,6 +23,7 @@ const legacyKeys = (page: Page) =>
 
 test("SY-21, SV-5: renaming keeps the menu in one entry under the same id", async ({ page }) => {
   await page.goto("/menu");
+  await startBlankMenu(page);
   await page.fill("input.menu-title", "First name");
   await page.fill("input.new-group-title", "Together");
   await page.press("input.new-group-title", "Enter");
