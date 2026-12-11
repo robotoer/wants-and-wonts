@@ -40,8 +40,10 @@ import {
   suggestParts,
   unreadComments,
   updatePart,
+  updateSettings,
   updateTopic,
 } from "../conversation";
+import { isVagueItem } from "../menu-specificity";
 import { tipFor, tipsIn } from "../conversation-tips";
 import { AreaPanel, Comments, DictationHint, TipCard, TipsPanel, WhoAmI } from "../components/ConversationParts";
 import { LivePanel } from "../live/LivePanel";
@@ -128,9 +130,15 @@ export const DiscussPage = ({
   const withPlan = (edit: (c: Conversation) => Conversation) =>
     onChange(edit(conversation.parts.length > 0 ? conversation : setParts(conversation, suggested)));
 
-  // Move focus to the new heading when the view changes (keyboard and screen readers).
+  // Move focus to the new heading when the view changes (keyboard and screen readers),
+  // without scrolling mobile users past the progress bar into the middle of the page.
   useEffect(() => {
-    heading.current?.focus();
+    try {
+      window.scrollTo?.(0, 0);
+    } catch {
+      // jsdom does not implement scrollTo.
+    }
+    heading.current?.focus({ preventScroll: true });
   }, [view]);
 
   useEffect(() => {
@@ -208,6 +216,8 @@ export const DiscussPage = ({
       count: agenda.filter((t) => topicLabel(t) === info).length,
     }));
     const next = firstOpen();
+    const totalMinutes = parts.reduce((sum, p) => sum + (p.topics.length > 0 ? minutesFor(p.topics.length) : 0), 0);
+    const checkInCount = agenda.filter((t) => t.kind === "check-in").length;
     return (
       <div className="discuss-page">
         <h1 tabIndex={-1} ref={heading}>
@@ -221,7 +231,7 @@ export const DiscussPage = ({
         <p className="discuss-lead">
           {names.join(" & ")}: {agenda.length} topic{agenda.length === 1 ? "" : "s"}
           {parts.length > 1 ? ` in ${parts.filter((p) => p.part).length} parts` : ""}, about{" "}
-          {Math.max(5, agenda.length * 3)} minutes in all.{" "}
+          {totalMinutes} minutes in all.{" "}
           {settings.order === "hardest"
             ? "Start with the hardest, while you're fresh, and end on what you share."
             : "Start with something you share, then work towards the harder ones."}{" "}
@@ -259,6 +269,22 @@ export const DiscussPage = ({
             </li>
           ))}
         </ul>
+        {settings.include.open && checkInCount > 0 && checkInCount < agenda.length && (
+          <div className="conv-unanswered-callout">
+            <span>
+              {checkInCount} topic{checkInCount === 1 ? " isn't" : "s aren't"} answered by everyone yet.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                track("conversation_settings_changed", { setting: "include" });
+                onChange(updateSettings(conversation, { include: { ...settings.include, open: false } }));
+              }}
+            >
+              Leave unanswered items out for now
+            </button>
+          </div>
+        )}
         <h2>Before you start</h2>
         <ol className="discuss-rules">
           {GROUND_RULES.map((rule) => (
@@ -706,8 +732,13 @@ export const DiscussPage = ({
   const r = record.topics[topic.key];
   const lastInPart = view.index === topics.length - 1;
   const nextPart = parts.findIndex((p, i) => i > view.part && p.topics.length > 0 && !p.part?.done);
-  const firstOfArea = topics.findIndex((t) => t.group === topic.group) === view.index;
   const area = areas.find((a) => a.group === topic.group);
+  const areaEntry = conversation.areas[topic.group];
+  const areaHasNotesOrUnread = Boolean(
+    areaEntry &&
+      (Object.values(areaEntry.people).some((notes) => AREA_PROMPTS.some((p) => notes?.[p.field]?.trim())) ||
+        areaEntry.comments.some((c) => !c.deleted && c.at > seen && (me === null || c.by !== me)))
+  );
   const go = (requested: number) => {
     let index = requested;
     // With the triage prototype, Next skips topics already settled or set aside.
@@ -762,7 +793,7 @@ export const DiscussPage = ({
           onMe={onMe}
           seen={seen}
           onChange={onChange}
-          open={firstOfArea && !narrow}
+          open={areaHasNotesOrUnread && !narrow}
         />
       )}
 
@@ -790,23 +821,34 @@ export const DiscussPage = ({
           <MenuNotes key={topic.key} topic={topic} names={names} view={settings.menuNotes} />
         )}
 
-        <fieldset className="discuss-meanings">
-          <legend>What do you each mean by this?</legend>
-          <p className="conv-hint">
-            The same words can mean different things. In your own words, what would this look like?
-          </p>
-          {names.map((name, i) => (
-            <label className="discuss-field" key={i}>
-              <span>{name}</span>
-              <textarea
-                rows={2}
-                value={r?.meanings?.[i] ?? ""}
-                placeholder="e.g. One evening a week, phones away"
-                onChange={(e) => onChange(setMeaning(conversation, topic.key, i, e.target.value))}
-              />
-            </label>
-          ))}
-        </fieldset>
+        <details
+          className="discuss-meanings-disclosure"
+          key={`meaning-${topic.key}`}
+          open={isVagueItem(topic.item) || hasMeaning(r)}
+        >
+          <summary>
+            What do you each mean by this?{hasMeaning(r) ? " (answered)" : " (optional)"}
+          </summary>
+          <fieldset className="discuss-meanings">
+            <legend className="sr-only">What do you each mean by this?</legend>
+            <p className="conv-hint">
+              The same words can mean different things. In your own words, what would this look like?
+            </p>
+            <div className="discuss-meanings-grid">
+              {names.map((name, i) => (
+                <label className="discuss-field" key={i}>
+                  <span>{name}</span>
+                  <textarea
+                    rows={2}
+                    value={r?.meanings?.[i] ?? ""}
+                    placeholder="e.g. One evening a week, phones away"
+                    onChange={(e) => onChange(setMeaning(conversation, topic.key, i, e.target.value))}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </details>
 
         {record.coach?.topics[topic.key] && (
           <section className="discuss-coach" aria-label="Suggested by the AI coach">

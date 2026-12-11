@@ -160,7 +160,7 @@ const PersonNotes = ({
         <label key={p.field} className="discuss-field">
           <span>{p.label}</span>
           <textarea
-            rows={2}
+            rows={1}
             value={notes?.[p.field] ?? ""}
             placeholder={p.placeholder}
             aria-label={`${name}: ${p.label}`}
@@ -208,8 +208,8 @@ export const AreaPanel = ({
       <summary>
         <span className="conv-area-label">Area</span> {area || "(no group)"}
         <span className="conv-area-status">
-          {" "}
-          · notes from {filled} of {names.length}
+          {insights.length > 0 ? ` · ${insights.length} insight${insights.length === 1 ? "" : "s"}` : ""} · notes from{" "}
+          {filled} of {names.length}
         </span>
       </summary>
       <section aria-label={`About ${area || "this area"}`}>

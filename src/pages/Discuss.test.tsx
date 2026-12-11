@@ -157,6 +157,7 @@ describe("DiscussPage (DS-1..DS-8)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Skip for now/ }));
     expect(screen.getByRole("heading", { level: 1, name: "Kids" })).toBeInTheDocument();
 
+    fireEvent.click(document.querySelector(".discuss-meanings-disclosure > summary")!);
     const group = screen.getByRole("group", { name: "What do you each mean by this?" });
     expect(within(group).getByText(/same words can mean different things/)).toBeInTheDocument();
     fireEvent.change(within(group).getByRole("textbox", { name: "Ana" }), { target: { value: "Not for me, now or later" } });

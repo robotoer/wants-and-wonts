@@ -78,6 +78,7 @@ test.describe("Conversations: saved, in parts, and passed back and forth (spec Â
 
     // The area's insights and Ana's own notes, then a comment on a topic.
     await ana.page.getByRole("button", { name: "â–¶ Start" }).click();
+    await ana.page.locator(".conv-area > summary").click();
     const touch = ana.page.getByRole("region", { name: "About Touch" });
     await expect(touch).toContainText("shared want");
     await touch.getByRole("textbox", { name: "Ana: What matters most to me here" }).fill("Zqx feeling close");
