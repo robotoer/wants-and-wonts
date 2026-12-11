@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import { getShareValues } from "./helpers";
+import { getShareValues, startBlankMenu } from "./helpers";
 
 /**
  * Helper: add a group by filling the last new-group-title input.
@@ -64,6 +64,7 @@ test.describe("Share Link Loading", () => {
       // Browser 1: Create a menu
       await page1.goto("/menu");
       await page1.waitForLoadState("networkidle");
+      await startBlankMenu(page1);
       await expect(page1.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -143,6 +144,7 @@ test.describe("Share Link Loading", () => {
       // Browser 1: Create a menu with preferences
       await page1.goto("/menu");
       await page1.waitForLoadState("networkidle");
+      await startBlankMenu(page1);
       await expect(page1.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -228,6 +230,7 @@ test.describe("Share Link Loading", () => {
       // Browser 1: Create a complex menu with multiple groups
       await page1.goto("/menu");
       await page1.waitForLoadState("networkidle");
+      await startBlankMenu(page1);
       await expect(page1.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -339,6 +342,7 @@ test.describe("Share Link Loading", () => {
       // Create a menu
       await page.goto("/menu");
       await page.waitForLoadState("networkidle");
+      await startBlankMenu(page);
       await expect(page.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -407,6 +411,7 @@ test.describe("Share Link Loading", () => {
     try {
       // Tab 1: Create a menu
       await page1.goto("/menu");
+      await startBlankMenu(page1);
       await expect(page1.locator("input.menu-title")).toBeVisible({
         timeout: 30000,
       });

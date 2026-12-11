@@ -1,5 +1,5 @@
 import { test, expect, Page, Browser } from "@playwright/test";
-import { getShareValues, useFullList } from "./helpers";
+import { getShareValues, startBlankMenu, useFullList } from "./helpers";
 import { deflate } from "pako";
 
 /**
@@ -87,6 +87,7 @@ async function createMenuAndGetSlug(
 ): Promise<string> {
   await page.goto("/menu");
   await page.waitForLoadState("domcontentloaded");
+  await startBlankMenu(page);
   await expect(page.locator("input.menu-title")).toBeVisible({
     timeout: 15000,
   });
@@ -608,6 +609,7 @@ test.describe("Compare Feature", () => {
         // Create a menu on the menu page
         await page.goto("/menu");
         await page.waitForLoadState("domcontentloaded");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 15000,
         });

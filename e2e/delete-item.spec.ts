@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { startBlankMenu } from './helpers';
 
 /**
  * Helper function to add a group to the menu
@@ -32,6 +33,7 @@ test.describe('Delete Menu Item', () => {
     // Navigate to menu creation
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     await page.fill('input.menu-title', 'Delete Test Menu');
 
@@ -79,6 +81,7 @@ test.describe('Delete Menu Item', () => {
     // Navigate to menu creation
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     await page.fill('input.menu-title', 'Edit After Delete Menu');
 

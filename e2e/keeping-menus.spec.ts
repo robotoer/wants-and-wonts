@@ -1,5 +1,5 @@
 import { test, expect, devices, Page } from "@playwright/test";
-import { useFullList } from "./helpers";
+import { startBlankMenu, useFullList } from "./helpers";
 import { readFile } from "node:fs/promises";
 import { deflate } from "pako";
 
@@ -25,6 +25,7 @@ const events = (page: Page) =>
 /** Types a title into a fresh editor and waits until it's saved. */
 const saveNewMenu = async (page: Page, title: string) => {
   await page.goto("/menu");
+  await startBlankMenu(page);
   await page.locator("input.menu-title").fill(title);
   await expect(page.locator(".save-status")).toHaveText("Saved");
 };
@@ -42,6 +43,7 @@ test.describe("SV-11: persistent storage", () => {
       };
     });
     await page.goto("/menu");
+    await startBlankMenu(page);
     expect(await page.evaluate(() => (window as unknown as { persistCalls: number }).persistCalls)).toBe(0);
     await page.locator("input.menu-title").fill("Keep me");
     await expect(page.locator(".save-status")).toHaveText("Saved");
@@ -223,6 +225,7 @@ test.describe("SV-12: the Home Screen tip on iPhone Safari", () => {
     // The editor shows it right after the first save, not before.
     await page.goto("/menu");
     await expect(tip(page)).toHaveCount(0);
+    await startBlankMenu(page);
     await page.locator("input.menu-title").fill("First");
     await expect(page.locator(".save-status")).toHaveText("Saved");
     await expect(tip(page)).toContainText("Export all menus");

@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { getShareValues } from './helpers';
+import { getShareValues, startBlankMenu } from './helpers';
 
 /**
  * Helper: add a group by filling the last new-group-title input.
@@ -52,6 +52,7 @@ async function navigateToNewMenu(page: Page) {
   await expect(page.locator('.create-menu')).toBeVisible({ timeout: 30000 });
   await page.click('text=Create New Menu');
   await page.waitForURL('**/menu**');
+  await startBlankMenu(page);
   await expect(page.locator('input.menu-title')).toBeVisible({ timeout: 10000 });
 }
 
@@ -516,7 +517,8 @@ test.describe('Comprehensive Workflow Tests', () => {
       await createLink.first().click();
       await page.waitForURL('**/menu**');
 
-      // Should be on menu page with empty state
+      // Should be on menu page with template picker; Blank menu opens empty state (NV-3)
+      await startBlankMenu(page);
       await expect(page.locator('input.menu-title')).toBeVisible();
       const title = await page.locator('input.menu-title').inputValue();
       expect(title).toBe('');
@@ -599,6 +601,7 @@ test.describe('Comprehensive Workflow Tests', () => {
 
       // Navigate directly to /menu to create second menu (avoid going through Library)
       await page.goto('/menu');
+      await startBlankMenu(page);
       await expect(page.locator('input.menu-title')).toBeVisible({ timeout: 30000 });
 
       await page.fill('input.menu-title', 'User B');
@@ -778,7 +781,8 @@ test.describe('Comprehensive Workflow Tests', () => {
       await page.goto('/menu');
       await page.waitForTimeout(2000);
 
-      // Should show empty menu editor
+      // Should show template picker, and clicking Blank menu opens the empty editor (NV-3)
+      await startBlankMenu(page);
       await expect(page.locator('input.menu-title')).toBeVisible();
       const title = await page.locator('input.menu-title').inputValue();
       expect(title).toBe('');
@@ -793,8 +797,9 @@ test.describe('Comprehensive Workflow Tests', () => {
       await page.goto('/menu?encoded=this-is-not-valid-data');
       await page.waitForTimeout(3000);
 
-      // Page should still load (may show empty or error state, but not crash)
-      await expect(page.locator('input.menu-title')).toBeVisible({ timeout: 10000 });
+      // Page should still load with notice and template picker (LK-7, NV-3)
+      await expect(page.locator('.menu-notice')).toBeVisible({ timeout: 10000 });
+      await expect(page.getByRole('heading', { level: 1, name: 'Pick a starting point' })).toBeVisible();
     });
   });
 
