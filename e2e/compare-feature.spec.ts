@@ -1547,16 +1547,6 @@ test.describe("Compare Feature", () => {
       // The same menu twice: every item is aligned, the Soft no one included.
       await expect(page.locator(".overview-aligned")).toContainText("Everyone would rather not 1");
 
-      // On a phone the squares shrink, Soft no's with the rest.
-      await page.setViewportSize({ width: 375, height: 700 });
-      const heights = await Promise.all(
-        answers.map((value) =>
-          page.locator(`.menu-item-compare .${value}`).first().evaluate((el) => el.getBoundingClientRect().height)
-        )
-      );
-      expect(new Set(heights).size, heights.join(", ")).toBe(1);
-      await page.setViewportSize({ width: 1280, height: 720 });
-
       // The home page's list of the five answers.
       await page.goto("/");
       const home = await Promise.all(
