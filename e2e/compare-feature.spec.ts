@@ -7,13 +7,17 @@ import { deflate } from "pako";
  * menu is in the comparison, so there is no empty slot to type into.
  */
 const addMenu = async (page: Page, slug: string) => {
-  // The picker is open on an empty comparison; otherwise open it first.
-  if ((await page.locator(".compare-picker").count()) === 0) {
-    await page.getByRole("button", { name: "+ Add a menu" }).click();
+  const picker = page.locator(".compare-picker");
+  const openBtn = page.getByRole("button", { name: "+ Add a menu" });
+  await picker.or(openBtn).first().waitFor({ state: "visible", timeout: 15000 });
+  const before = await page.locator(".compare-slot").count();
+  // The picker stays open while fewer than two menus are chosen; otherwise open it first.
+  if (!(await picker.isVisible())) {
+    await openBtn.click();
   }
   await page.getByLabel("Paste a menu link").fill(slug);
   await page.getByRole("button", { name: "Use link" }).click();
-  await expect(page.locator(".compare-picker")).toHaveCount(0);
+  await expect(page.locator(".compare-slot")).toHaveCount(before + 1);
 };
 
 // ---------------------------------------------------------------------------
@@ -210,9 +214,9 @@ test.describe("Compare Feature", () => {
         await page.waitForLoadState("domcontentloaded");
         await page.waitForTimeout(3000);
 
-        // One box for the one slug, and no empty "add new" box beside it.
+        // One box for the one slug, and the picker stays open to add the second menu (SV-19).
         await expect(page.locator(".compare-slot")).toHaveCount(1);
-        await expect(page.getByRole("button", { name: "+ Add a menu" })).toBeVisible();
+        await expect(page.locator(".compare-picker")).toBeVisible();
 
         // Check whether the comparison grid rendered
         const gridRendered = await isComparisonGridRendered(page);
@@ -1461,8 +1465,8 @@ test.describe("Compare Feature", () => {
       await page.getByRole("button", { name: "Use link" }).click();
       await expect(page.locator(".compare-slot")).toHaveCount(1);
       await expect(page.locator(".compare-slot-name")).toHaveText("Alice");
-      // The picker closes once the menu is in.
-      await expect(page.getByRole("button", { name: "+ Add a menu" })).toBeVisible();
+      // With only one menu in, the picker stays open so the second menu can be added right away (SV-19).
+      await expect(page.locator(".compare-picker")).toBeVisible();
     });
 
     test("changing a menu to a broken link shows the error on its card", async ({ page }) => {

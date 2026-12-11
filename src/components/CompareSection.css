@@ -15,7 +15,7 @@
 .compare-instructions {
   margin: 0;
   max-width: 60ch;
-  font-size: 0.95rem;
+  font-size: 1.15rem;
 }
 
 /* ---- the menus in the comparison ------------------------------------------- */
@@ -53,12 +53,12 @@
 }
 
 .compare-slot-meta {
-  font-size: 0.8rem;
-  opacity: 0.85;
+  font-size: 1.05rem;
+  color: var(--c-shade);
 }
 
 .compare-slot-error {
-  font-size: 0.8rem;
+  font-size: 1.05rem;
   color: var(--c-red);
 }
 
@@ -84,17 +84,20 @@
 /* "Your library" / "Pasted link": where this menu came from. */
 .compare-source {
   display: inline-block;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0 0.35rem;
-  font-size: 0.72rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  text-transform: none;
   border: 1px solid currentColor;
-  opacity: 0.9;
   vertical-align: middle;
 }
 .compare-source-library {
-  color: var(--c-teal);
+  color: #1d5c63;
 }
 .compare-source-link {
-  color: var(--c-blue);
+  color: var(--c-navy);
 }
 
 /* ---- adding a menu --------------------------------------------------------- */
@@ -155,7 +158,7 @@
 
 .compare-picker-empty {
   margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
 }
 
 .compare-picker-paste {
@@ -191,8 +194,8 @@
 }
 
 .compare-add-note {
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: 1.05rem;
+  color: var(--c-shade);
 }
 
 .compare-button {
@@ -212,8 +215,8 @@
 }
 
 .compare-summary-label {
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: 1.05rem;
+  color: var(--c-shade);
 }
 
 .compare-chips {
