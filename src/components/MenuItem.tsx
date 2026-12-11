@@ -101,6 +101,7 @@ export const MenuItem = ({
   makeGroupBlockedReason,
   rowProps,
   move,
+  isNew = false,
 }: {
   id?: string;
   item: string;
@@ -116,6 +117,8 @@ export const MenuItem = ({
   rowProps?: RowProps;
   /** Reorder mode (ED-23): ▲▼ instead of the row's other actions. */
   move?: MoveControls;
+  /** True for the trailing "new item" row, whose preference picker stays disabled until text is entered. */
+  isNew?: boolean;
 }) => {
   const { className: rowClassName, ...restRowProps } = rowProps || {};
   const [noteOpen, setNoteOpen] = useState(false);
@@ -131,7 +134,9 @@ export const MenuItem = ({
       <select
         // "" is "no preference": it must map back to undefined, not be stored as text.
         value={value ?? ""}
+        disabled={isNew && !item.trim()}
         aria-label={item ? `Preference for ${item}` : "Preference"}
+        title={isNew && !item.trim() ? "Type an item first to choose a preference" : undefined}
         onChange={(e) =>
           onChange({
             value: (e.target.value || undefined) as

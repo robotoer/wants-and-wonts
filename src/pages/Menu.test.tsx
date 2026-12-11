@@ -30,6 +30,7 @@ const Editor = ({ initial = {} }: { initial?: RelationshipMenu }) => {
             setHistory(history.slice(0, -1));
           }
         }}
+        canUndo={history.length > 0}
         onChangeTitle={() => {}}
         onUseTemplate={(template) =>
           setMenu(templateMenu(template))
@@ -49,6 +50,7 @@ const menuState = () => JSON.parse(screen.getByTestId("menu").textContent!);
 describe("MenuPage editing", () => {
   it("typing a new group name creates one group and keeps focus", async () => {
     render(<Editor />);
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
     const input = groupInputs()[0];
     await userEvent.type(input, "Appetizers");
 
@@ -75,6 +77,7 @@ describe("MenuPage editing", () => {
 
   it("supports group names btoa can't encode", async () => {
     render(<Editor />);
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
     await userEvent.type(groupInputs()[0], "愛 💕");
     expect(Object.keys(menuState())).toEqual(["愛 💕"]);
   });
@@ -395,5 +398,48 @@ describe("One question at a time or the full list (ED-24)", () => {
     setWidth(true);
     render(<Editor />);
     expect(screen.queryByRole("group", { name: "How to answer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Template-first onboarding and toolbar ergonomics (NV-3, ED-3, ED-13)", () => {
+  it("leads with Pick a starting point, features Popular starter, and lets users toggle Blank menu / Browse templates", async () => {
+    render(<Editor />);
+    expect(screen.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeInTheDocument();
+    expect(screen.getByText("Popular starter")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Menu title")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Blank menu/ }));
+    expect(screen.getByPlaceholderText("Menu title")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Undo/ })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Browse templates/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeInTheDocument();
+  });
+
+  it("shows live answered progress, filters Unanswered only, and offers a group-delete Undo toast", async () => {
+    render(
+      <Editor
+        initial={{
+          Touch: [
+            { id: "a", item: "Kissing", value: "must-have" },
+            { id: "b", item: "Cuddling" },
+          ],
+          Future: [{ id: "c", item: "Kids", value: "maybe" }],
+        }}
+      />
+    );
+    expect(screen.getByText("2/3 answered")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Unanswered only" }));
+    expect(screen.queryByDisplayValue("Kissing")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Cuddling")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Unanswered only" }));
+    expect(screen.getByDisplayValue("Kissing")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete group: Future" }));
+    expect(screen.getByText(/Deleted group "Future"/)).toBeInTheDocument();
+    const toast = document.querySelector(".menu-undo-toast") as HTMLElement;
+    await userEvent.click(toast.querySelector("button")!);
+    expect(Object.keys(menuState())).toEqual(["Touch", "Future"]);
   });
 });

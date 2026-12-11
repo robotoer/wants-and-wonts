@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { getShareValues } from './helpers';
+import { getShareValues, startBlankMenu } from './helpers';
 
 /**
  * Helper function to add a group to the menu
@@ -68,6 +68,7 @@ test.describe('Application Workflow', () => {
     
     console.log('✅ Navigated to menu creation page');
 
+    await startBlankMenu(page);
     // Enter menu title
     const menuTitle = 'Test Restaurant Menu';
     await page.fill('input.menu-title', menuTitle);
@@ -127,6 +128,7 @@ test.describe('Application Workflow', () => {
     await page.goto('/library');
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     const menuTitle = 'Auto-Save Test Menu';
     await page.fill('input.menu-title', menuTitle);
@@ -153,6 +155,7 @@ test.describe('Application Workflow', () => {
     // Create a menu first
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     const menuTitle = 'Library Test Menu';
     await page.fill('input.menu-title', menuTitle);
@@ -189,6 +192,7 @@ test.describe('Application Workflow', () => {
     // Create a menu
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     const menuTitle = 'Load Test Menu';
     await page.fill('input.menu-title', menuTitle);
@@ -230,6 +234,7 @@ test.describe('Application Workflow', () => {
     // Create a menu
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     await page.fill('input.menu-title', 'Edit Test Menu');
     await addGroup(page, 'Sides');
@@ -264,6 +269,7 @@ test.describe('Application Workflow', () => {
     // Create a menu
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     await page.fill('input.menu-title', 'Share Test Menu');
     await addGroup(page, 'Specials');
@@ -285,6 +291,7 @@ test.describe('Application Workflow', () => {
 
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     await page.fill('input.menu-title', 'Multi-Group Menu');
 
@@ -314,6 +321,7 @@ test.describe('Application Workflow', () => {
     // Create a menu
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
+    await startBlankMenu(page);
 
     const menuTitle = 'Persistence Test';
     await page.fill('input.menu-title', menuTitle);
@@ -350,11 +358,15 @@ test.describe('Application Workflow', () => {
     await page.click('text=Create New Menu');
     await page.waitForURL('**/menu**');
 
-    // Verify empty state elements
+    // Empty menu leads with templates (NV-3) rather than blank editor chrome.
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick a starting point' })).toBeVisible();
+    await expect(page.locator('input.menu-title')).toHaveCount(0);
+
+    await startBlankMenu(page);
     await expect(page.locator('input.menu-title')).toBeVisible();
     await expect(page.locator('input.new-group-title')).toBeVisible();
     
-    // Empty menu has just the "add new group" group
+    // Empty blank menu has just the "add new group" group
     const groupCount = await page.locator('.menu-group').count();
     expect(groupCount).toBeGreaterThanOrEqual(1);
     

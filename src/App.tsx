@@ -543,6 +543,8 @@ const WrappedMenuPage = () => {
       onChange={editMenu}
       onUndo={undo}
       onRedo={redo}
+      canUndo={undoStack.current.length > 0}
+      canRedo={redoStack.current.length > 0}
       onChangeTitle={setTitle}
       person={person}
       onChangePerson={(next) => {

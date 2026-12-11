@@ -1,6 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { deflate } from "pako";
-import { getShareValues, useFullList } from "./helpers";
+import { getShareValues, startBlankMenu, useFullList } from "./helpers";
 
 // These tests edit the full list on phone-sized screens (ED-24).
 test.beforeEach(async ({ context }) => {
@@ -76,7 +76,7 @@ test.describe("Mobile Responsive", () => {
   test("hamburger menu toggles navigation on mobile", async ({ page }) => {
     await page.goto("/menu");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator("input.menu-title")).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Pick a starting point" })).toBeVisible({
       timeout: 15000,
     });
 
@@ -119,6 +119,7 @@ test.describe("Mobile Responsive", () => {
     try {
       await page1.goto("/menu");
       await page1.waitForLoadState("networkidle");
+      await startBlankMenu(page1);
       await expect(page1.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -187,6 +188,7 @@ test.describe("Mobile Responsive", () => {
     // Create a menu first
     await page.goto("/menu");
     await page.waitForLoadState("networkidle");
+    await startBlankMenu(page);
     await expect(page.locator("input.menu-title")).toBeVisible({
       timeout: 15000,
     });
@@ -237,6 +239,7 @@ test.describe("Tablet Responsive", () => {
     // Navigate to /menu
     await page.goto("/menu");
     await page.waitForLoadState("networkidle");
+    await startBlankMenu(page);
     await expect(page.locator("input.menu-title")).toBeVisible({
       timeout: 15000,
     });
@@ -295,6 +298,7 @@ test.describe("Cross-Viewport Sharing", () => {
       // Desktop: Create a menu
       await desktopPage.goto("/menu");
       await desktopPage.waitForLoadState("networkidle");
+      await startBlankMenu(desktopPage);
       await expect(desktopPage.locator("input.menu-title")).toBeVisible({
         timeout: 15000,
       });
@@ -423,6 +427,7 @@ test.describe("Phone editing and comparing (320px)", () => {
     await page.goto("/menu");
     // The template cards only (the picker also holds the suggestion form's button).
     const templates = page.locator(".template-picker .template-card:not(.template-card-blank)");
+    await expect(templates.first()).toBeVisible();
     const count = await templates.count();
     expect(count).toBeGreaterThan(0);
     let wrapped = 0;
