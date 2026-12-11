@@ -339,3 +339,9 @@
   flex: 1 1 18rem;
   margin: 0;
 }
+.compare-overview a:not(.button) {
+  color: var(--c-navy);
+}
+.compare-overview a:not(.button):hover {
+  color: var(--c-blue);
+}

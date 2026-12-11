@@ -59,13 +59,21 @@ describe("CompareSection: choosing menus (SV-19, SV-20)", () => {
     expect(screen.getByText("No menu matches that.")).toBeInTheDocument();
   });
 
-  it("adds a pasted link through the picker", () => {
+  it("adds a pasted link through the picker (already open when fewer than 2 menus are chosen)", () => {
     const onChange = vi.fn();
     render(section({ menus: [ana], titles: ["Ana"], library, onChange }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Add a menu" }));
+    expect(screen.getByRole("heading", { name: "Add another menu" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Paste a menu link"), { target: { value: `  ${ben}  ` } });
     fireEvent.click(screen.getByRole("button", { name: "Use link" }));
     expect(onChange).toHaveBeenCalledWith([ana, ben]);
+  });
+
+  it("keeps the picker open after adding the first menu so the second can be chosen right away", () => {
+    const onChange = vi.fn();
+    render(section({ onChange, library }));
+    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: /Ana/ }));
+    expect(onChange).toHaveBeenCalledWith([ana]);
+    expect(screen.getByLabelText("Paste a menu link")).toBeInTheDocument();
   });
 
   it("changes one menu without touching the others", () => {
