@@ -373,6 +373,9 @@
 .line-maybe .insights-loot-mark {
   background: var(--pref-maybe);
 }
+.line-soft-no .insights-loot-mark {
+  background: var(--pref-soft-no);
+}
 .line-off-limits .insights-loot-mark {
   background: var(--pref-off-limits);
 }
