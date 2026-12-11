@@ -1572,5 +1572,21 @@ test.describe("Compare Feature", () => {
       const picker = await backgrounds(page, ".menu-item select");
       expect(new Set(picker).size, picker.join(", ")).toBe(5);
     });
+
+    // The phone rule shrinks answer cells; Soft no was left out of it and stayed taller.
+    test("on a phone every answer cell is the same size, Soft no included", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/compare?encoded=${encodeURIComponent(slug)}&encoded=${encodeURIComponent(slug)}`);
+      await expect(page.locator(".compare-page-grid")).toBeVisible();
+      const sizes = await Promise.all(
+        answers.map((value) =>
+          page
+            .locator(`.menu-item-compare .${value}`)
+            .first()
+            .evaluate((el) => `${el.getBoundingClientRect().width}x${el.getBoundingClientRect().height}`)
+        )
+      );
+      expect(new Set(sizes).size, answers.map((a, i) => `${a} ${sizes[i]}`).join(", ")).toBe(1);
+    });
   });
 });
