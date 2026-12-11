@@ -134,6 +134,11 @@
   margin-top: 1rem;
 }
 
+/* A list of examples under one heading, then the next heading. */
+.resource-list + h3 {
+  margin-top: 2.4rem;
+}
+
 .resource-table-wrap {
   max-width: 42rem;
   margin: 1.1rem 0 1.3rem;
@@ -272,6 +277,136 @@
   color: var(--c-yellow);
 }
 
+/* A control that needs a script, shown by it (the printable menu's print button). */
+.resource-actions [hidden] {
+  display: none;
+}
+
+/*
+ * The printable menu (/printable-relationship-menu/): a sheet of paper on screen,
+ * and the only thing that prints (.screen-only is left off the page).
+ */
+.print-sheet {
+  margin-block: clamp(1.5rem, 4vw, 2.4rem);
+  padding: clamp(0.9rem, 3vw, 1.75rem);
+  border: 3px solid var(--c-ink);
+  background: var(--c-white);
+  box-shadow: 6px 6px var(--c-plum);
+  color: var(--c-ink);
+  color-scheme: light;
+}
+
+.resource-main .print-sheet h2,
+.print-sheet h3 {
+  color: var(--c-ink);
+}
+
+.print-sheet h3 {
+  margin-top: 1.4rem;
+}
+
+.print-fields {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.print-blank {
+  flex: 1;
+  border-bottom: 2px solid currentColor;
+}
+
+.print-blank + span {
+  margin-inline-start: 0.75rem;
+}
+
+.print-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.print-key dt {
+  color: var(--c-plum);
+}
+
+.print-key dd {
+  margin: 0;
+}
+
+/* On a narrow screen, all the groups scroll sideways together. */
+.print-tables {
+  overflow-x: auto;
+}
+
+.print-group {
+  margin-top: 1.1rem;
+}
+
+.print-menu {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  line-height: 1.1;
+}
+
+.print-menu caption {
+  padding-bottom: 0.4rem;
+  font: 0.75rem/1.5 var(--font-pixel);
+  text-align: left;
+}
+
+.print-menu :is(th, td) {
+  padding: 0.3rem 0.45rem;
+  border: 2px solid var(--c-ink);
+  overflow-wrap: break-word;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Column names wrap between words only: "Off limits", never "Off limit-s". */
+.print-menu thead th {
+  padding-inline: 0.2rem;
+  overflow-wrap: normal;
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.print-menu thead th:first-child {
+  width: 32%;
+  padding-inline: 0.45rem;
+  text-align: left;
+}
+
+.print-menu thead th:last-child {
+  width: 23%;
+}
+
+.print-menu tbody th {
+  font-weight: normal;
+}
+
+.print-menu tbody tr {
+  height: 2.2em;
+}
+
+/* A box to tick in each answer column. */
+.print-menu tbody td:not(:first-child, :last-child)::before {
+  content: "";
+  display: block;
+  width: 0.85em;
+  height: 0.85em;
+  margin: auto;
+  border: 2px solid currentColor;
+}
+
+.print-sheet .print-source {
+  margin-top: 1rem;
+  color: var(--c-slate);
+}
+
 @media (max-width: 32rem) {
   .resource-main h1 {
     text-shadow: 3px 3px var(--c-red), 6px 6px var(--c-plum);
@@ -347,5 +482,95 @@
   .resource-list li,
   .resource-comparison tr {
     break-inside: avoid;
+  }
+
+  /* The printable menu: black on white, sized for A4 and US Letter alike. */
+  .screen-only {
+    display: none;
+  }
+
+  .print-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: black;
+  }
+
+  .resource-main .print-sheet h2 {
+    margin-bottom: 3mm;
+    font-size: 16pt;
+  }
+
+  .print-sheet h3,
+  .print-menu caption {
+    color: black;
+    font: bold 11pt/1.3 system-ui, sans-serif;
+    break-after: avoid;
+  }
+
+  .print-sheet h3 {
+    margin: 5mm 0 1.5mm;
+  }
+
+  .print-sheet p,
+  .print-key {
+    font-size: 9.5pt;
+  }
+
+  .print-key {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0 3mm;
+  }
+
+  .print-key dt {
+    color: black;
+    font-weight: bold;
+  }
+
+  .print-tables {
+    overflow: visible;
+  }
+
+  /* One group per block: a page break comes between groups, not inside one. */
+  .print-group {
+    margin-top: 3.5mm;
+    break-inside: avoid;
+  }
+
+  .print-menu {
+    min-width: 0;
+    font-size: 9.5pt;
+  }
+
+  .print-menu caption {
+    padding-bottom: 1mm;
+  }
+
+  .print-menu :is(th, td) {
+    padding: 1mm 1.5mm;
+    border: 1px solid black;
+    font-weight: normal;
+  }
+
+  .print-menu thead th {
+    font-size: 8pt;
+    font-weight: bold;
+  }
+
+  .print-menu tbody tr {
+    height: 7mm;
+  }
+
+  .print-menu tbody td:not(:first-child, :last-child)::before {
+    width: 3.5mm;
+    height: 3.5mm;
+    border-width: 1px;
+  }
+
+  .print-sheet .print-source {
+    margin-top: 3mm;
+    color: black;
   }
 }
