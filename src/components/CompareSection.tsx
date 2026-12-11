@@ -70,7 +70,7 @@ export const CompareSection = ({
 }) => {
   const slots = useMemo(() => menuSlots(menus, titles, library), [menus, titles, library]);
   /** Which slot is being chosen for: "new", an index to change, or null when closed. */
-  const [picker, setPicker] = useState<"new" | number | null>(menus.length === 0 ? "new" : null);
+  const [picker, setPicker] = useState<"new" | number | null>(menus.length < 2 ? "new" : null);
   const [query, setQuery] = useState("");
   const [pasted, setPasted] = useState("");
   const field = useRef<HTMLInputElement>(null);
@@ -92,19 +92,24 @@ export const CompareSection = ({
 
   const choose = (value: string) => {
     const slug = value.trim();
-    if (!slug || full) return;
+    if (!slug || (typeof picker !== "number" && full)) return;
+    let nextMenus: string[];
     if (typeof picker === "number") {
-      const updated = [...menus];
-      updated[picker] = slug;
-      onChange(updated);
+      nextMenus = [...menus];
+      nextMenus[picker] = slug;
     } else {
-      onChange([...menus, slug]);
+      nextMenus = [...menus, slug];
     }
+    onChange(nextMenus);
     setPasted("");
     setQuery("");
-    setPicker(null);
+    setPicker(nextMenus.length < 2 ? "new" : null);
   };
-  const remove = (index: number) => onChange(menus.filter((_, i) => i !== index));
+  const remove = (index: number) => {
+    const nextMenus = menus.filter((_, i) => i !== index);
+    onChange(nextMenus);
+    if (nextMenus.length === 0) setPicker("new");
+  };
   const closePicker = () => {
     setPicker(null);
     setPasted("");
@@ -137,7 +142,9 @@ export const CompareSection = ({
       <p className="compare-instructions">
         {menus.length === 0
           ? "Pick two or more menus to see where they agree, where they differ, and what to talk about. They stay on this device."
-          : "Check these, then press Compare. You can change them any time."}
+          : menus.length === 1
+            ? "Add at least one more menu to compare."
+            : "Check these, then press Compare. You can change them any time."}
       </p>
 
       {menus.length > 0 && (
