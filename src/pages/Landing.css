@@ -126,6 +126,7 @@
 .landing-swatch.must-have { background: var(--pref-must-have); }
 .landing-swatch.like-to-have { background: var(--pref-like-to-have); }
 .landing-swatch.maybe { background: var(--pref-maybe); }
+.landing-swatch.soft-no { background: var(--pref-soft-no); }
 .landing-swatch.off-limits { background: var(--pref-off-limits); }
 
 /* ---- Sections ---- */

@@ -64,6 +64,10 @@
   color: var(--c-ink);
   background: var(--pref-maybe);
 }
+.menu-item select.soft-no {
+  color: var(--c-ink);
+  background: var(--pref-soft-no);
+}
 .menu-item select.off-limits {
   color: var(--c-white);
   background: var(--pref-off-limits);

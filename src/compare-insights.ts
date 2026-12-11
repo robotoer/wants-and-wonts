@@ -187,6 +187,8 @@ export type Insights = {
   focus: GroupedItem[];
   /** Items everyone wants, those with more Must haves first. */
   sharedWants: GroupedItem[];
+  /** Items everyone answered Soft no. */
+  sharedSoftNos: GroupedItem[];
   /** Items everyone marked Off limits. */
   sharedLimits: GroupedItem[];
   byGroup: GroupSummary[];
@@ -279,6 +281,9 @@ export const compareInsights = (
     .filter(({ item }) => bucketOf(item.values) === "shared-want")
     .sort((a, b) => mustCount(b.item) - mustCount(a.item) || a.index - b.index)
     .map(({ item }) => item);
+  const sharedSoftNos = items.filter(
+    (item) => bucketOf(item.values) === "shared-soft-no",
+  );
   const sharedLimits = items.filter(
     (item) => bucketOf(item.values) === "shared-no",
   );
@@ -320,6 +325,7 @@ export const compareInsights = (
     withNotes: items.filter(hasNotes).length,
     focus,
     sharedWants,
+    sharedSoftNos,
     sharedLimits,
     byGroup,
     people,

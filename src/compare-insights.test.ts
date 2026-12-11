@@ -119,7 +119,22 @@ describe("compareInsights (CP-30..CP-33)", () => {
 
   it("lists shared wants and shared limits", () => {
     expect(insights.sharedWants.map((i) => i.item)).toEqual(["Kissing"]);
+    expect(insights.sharedSoftNos).toEqual([]);
     expect(insights.sharedLimits.map((i) => i.item)).toEqual(["Pets"]);
+  });
+
+  it("lists what everyone would rather not, so an item everyone answered Soft no counts as aligned", () => {
+    const softNo = compareInsights(
+      compareMenus([
+        { Time: [{ item: "Date night", value: "soft-no" }, { item: "Texting", value: "must-have" }] },
+        { Time: [{ item: "Date night", value: "soft-no" }, { item: "Texting", value: "maybe" }] },
+      ]),
+      2,
+    );
+    expect(softNo.zones.aligned).toBe(1);
+    expect(softNo.sharedSoftNos.map((i) => i.item)).toEqual(["Date night"]);
+    expect(softNo.sharedWants).toEqual([]);
+    expect(softNo.sharedLimits).toEqual([]);
   });
 
   it("summarises each group by zone", () => {

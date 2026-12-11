@@ -1,5 +1,5 @@
 import { test, expect, Page, Browser } from "@playwright/test";
-import { getShareValues } from "./helpers";
+import { getShareValues, useFullList } from "./helpers";
 import { deflate } from "pako";
 
 /**
@@ -1518,6 +1518,65 @@ test.describe("Compare Feature", () => {
       // Alice has Trust without a preference.
       await expect(cell("Alice: No preference")).toHaveCount(1);
       await expect(cell("Bob: Must Have")).toHaveCount(1);
+    });
+  });
+
+  test.describe("Answer colours", () => {
+    const encode = (data: unknown) => Buffer.from(deflate(JSON.stringify(data))).toString("base64");
+    const answers = ["must-have", "like-to-have", "maybe", "soft-no", "off-limits"];
+    const slug = `${encode("Five answers")}:${encode({
+      Things: answers.map((value, i) => ({ item: `Item ${i + 1}`, value })),
+    })}`;
+    const backgrounds = (page: Page, selector: string) =>
+      Promise.all(
+        answers.map((value) =>
+          page.locator(`${selector}.${value}`).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+        )
+      );
+
+    // Soft no came after the colours, and showed as a bare "~" on Compare and an
+    // uncoloured picker in the editor.
+    test("each of the five answers has its own colour on Compare and in the editor", async ({ page, context }) => {
+      await page.goto(`/compare?encoded=${encodeURIComponent(slug)}&encoded=${encodeURIComponent(slug)}`);
+      await expect(page.locator(".compare-page-grid")).toBeVisible();
+      for (const selector of [".menu-item-compare ", ".compare-key-swatch"]) {
+        const colours = await backgrounds(page, selector);
+        expect(new Set(colours).size, `${selector}: ${colours.join(", ")}`).toBe(5);
+        expect(colours).not.toContain("rgba(0, 0, 0, 0)");
+      }
+      // The same menu twice: every item is aligned, the Soft no one included.
+      await expect(page.locator(".overview-aligned")).toContainText("Everyone would rather not 1");
+
+      // The home page's list of the five answers.
+      await page.goto("/");
+      const home = await Promise.all(
+        answers.map((value) =>
+          page.locator(`.landing-answers .landing-swatch.${value}`).evaluate((el) => getComputedStyle(el).backgroundColor)
+        )
+      );
+      expect(new Set(home).size, home.join(", ")).toBe(5);
+
+      await useFullList(context);
+      await page.goto(`/menu?encoded=${encodeURIComponent(slug)}`);
+      await expect(page.locator(".menu-item select").first()).toBeVisible();
+      const picker = await backgrounds(page, ".menu-item select");
+      expect(new Set(picker).size, picker.join(", ")).toBe(5);
+    });
+
+    // The phone rule shrinks answer cells; Soft no was left out of it and stayed taller.
+    test("on a phone every answer cell is the same size, Soft no included", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/compare?encoded=${encodeURIComponent(slug)}&encoded=${encodeURIComponent(slug)}`);
+      await expect(page.locator(".compare-page-grid")).toBeVisible();
+      const sizes = await Promise.all(
+        answers.map((value) =>
+          page
+            .locator(`.menu-item-compare .${value}`)
+            .first()
+            .evaluate((el) => `${el.getBoundingClientRect().width}x${el.getBoundingClientRect().height}`)
+        )
+      );
+      expect(new Set(sizes).size, answers.map((a, i) => `${a} ${sizes[i]}`).join(", ")).toBe(1);
     });
   });
 });

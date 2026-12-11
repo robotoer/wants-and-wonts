@@ -66,6 +66,7 @@
 .menu-item-compare .must-have,
 .menu-item-compare .like-to-have,
 .menu-item-compare .maybe,
+.menu-item-compare .soft-no,
 .menu-item-compare .off-limits,
 .compare-key-swatch {
   flex: none;
@@ -108,6 +109,11 @@
 .menu-item-compare .maybe,
 .compare-key-swatch.maybe {
   background-color: var(--pref-maybe);
+}
+
+.menu-item-compare .soft-no,
+.compare-key-swatch.soft-no {
+  background-color: var(--pref-soft-no);
 }
 
 .menu-item-compare .off-limits,
@@ -163,6 +169,7 @@
   .menu-item-compare .must-have,
   .menu-item-compare .like-to-have,
   .menu-item-compare .maybe,
+  .menu-item-compare .soft-no,
   .menu-item-compare .off-limits {
     width: 28px;
     height: 28px;
