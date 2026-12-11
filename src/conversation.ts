@@ -601,15 +601,21 @@ export const suggestParts = (
   makeId = newMenuId,
   order: AgendaOptions["order"] = "gentle"
 ): Part[] => {
-  const areas: { group: string; topics: Topic[]; hardness: number; first: number }[] = [];
+  const areas: { group: string; topics: Topic[]; hardness: number; first: number; checkInOnly: boolean }[] = [];
   agenda.forEach((t, i) => {
     let area = areas.find((a) => a.group === t.group);
-    if (!area) areas.push((area = { group: t.group, topics: [], hardness: 0, first: i }));
+    if (!area) areas.push((area = { group: t.group, topics: [], hardness: 0, first: i, checkInOnly: true }));
     area.topics.push(t);
+    if (t.kind !== "check-in") area.checkInOnly = false;
     area.hardness += t.kind === "conflict" ? 3 : t.kind === "explore" ? 1 : t.kind === "check-in" ? 0.5 : 0;
   });
   const sign = order === "hardest" ? -1 : 1;
-  areas.sort((a, b) => sign * (a.hardness / a.topics.length - b.hardness / b.topics.length) || a.first - b.first);
+  areas.sort(
+    (a, b) =>
+      Number(a.checkInOnly) - Number(b.checkInOnly) ||
+      sign * (a.hardness / a.topics.length - b.hardness / b.topics.length) ||
+      a.first - b.first
+  );
 
   const parts: { groups: string[]; keys: string[] }[] = [];
   for (const area of areas) {
