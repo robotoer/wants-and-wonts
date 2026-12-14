@@ -57,9 +57,9 @@ __metadata:
   linkType: hard
 
 "@fontsource/vt323@npm:^5":
-  version: 5.3.0
-  resolution: "@fontsource/vt323@npm:5.3.0"
-  checksum: 10c0/da077218f7ffd513295fc641ed10f61325578596753ee21c2a50f868a6e5198aaebf8b8b49309c6703d805e8d267fc222786fc36ee224b7f91748eba6d3a0193
+  version: 5.3.1
+  resolution: "@fontsource/vt323@npm:5.3.1"
+  checksum: 10c0/3b234f32f6feb3178a6b18042910f57b0f9cdcd757357ec62ae4cd0911bf2ded9c038721069f20218a60f5cfd03246042a42f9a83c8564a4c8d172aec73b81c9
   languageName: node
   linkType: hard
 
