@@ -73,6 +73,8 @@ describe("SupportPage", () => {
     expect(screen.getByText(/everything here stays free/)).toBeInTheDocument();
     expect(screen.getByText("Sync across your devices")).toBeInTheDocument();
     expect(screen.getByText("Encrypted backup")).toBeInTheDocument();
+    expect(screen.getByText("Live shared conversations")).toBeInTheDocument();
+    expect(screen.getByText("AI conversation coach")).toBeInTheDocument();
     expect(screen.getByText("A supporter heart")).toBeInTheDocument();
   });
 

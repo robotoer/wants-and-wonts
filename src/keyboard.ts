@@ -49,13 +49,21 @@ export const PREFERENCE_CYCLE: (RelationshipMenuItemValue | undefined)[] = [
   "off-limits",
 ];
 
-const NUMBER_PREFERENCES: { [key: string]: RelationshipMenuItemValue | undefined } = {
+export const NUMBER_PREFERENCES: { [key: string]: RelationshipMenuItemValue | undefined } = {
   "0": undefined,
   "1": "must-have",
   "2": "like-to-have",
   "3": "maybe",
   "4": "soft-no",
   "5": "off-limits",
+};
+
+const PREFERENCE_LABELS: Record<RelationshipMenuItemValue, string> = {
+  "must-have": "Must have",
+  "like-to-have": "Like to have",
+  maybe: "Maybe",
+  "soft-no": "Soft no",
+  "off-limits": "Off limits",
 };
 
 /** Multi-key sequences (`gg`, `dd`) wait this long for their second key. */
@@ -182,12 +190,10 @@ export const SHORTCUTS: { section: string; keys: [string, string][] }[] = [
   {
     section: "Answer",
     keys: [
-      ["1", "Must have"],
-      ["2", "Like to have"],
-      ["3", "Maybe"],
-      ["4", "Soft no"],
-      ["5", "Off limits"],
-      ["0", "Clear answer"],
+      ...["1", "2", "3", "4", "5", "0"].map((key): [string, string] => {
+        const value = NUMBER_PREFERENCES[key];
+        return [key, value ? PREFERENCE_LABELS[value] : "Clear answer"];
+      }),
       ["l / →", "Next answer"],
       ["h / ←", "Previous answer"],
     ],

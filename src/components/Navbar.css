@@ -146,3 +146,33 @@
     font-size: 0.62rem;
   }
 }
+
+/* Optional readable-font toggle (Aa). */
+.navbar-font-toggle {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.25rem 0.55rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: none;
+  color: var(--c-white);
+  background: transparent;
+  border: 2px solid var(--c-mist);
+  box-shadow: none;
+}
+.navbar-font-toggle:hover {
+  color: var(--c-ink);
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+}
+.navbar-font-toggle[aria-pressed="true"] {
+  color: var(--c-ink);
+  background: var(--c-yellow);
+  border-color: var(--c-yellow);
+}
+.navbar-mobile-font-toggle {
+  align-self: flex-start;
+  margin-top: 0.65rem;
+  min-height: 44px;
+}

@@ -1,4 +1,4 @@
-import { resolveKey } from "./keyboard";
+import { NUMBER_PREFERENCES, resolveKey, SHORTCUTS } from "./keyboard";
 
 const row = (key: string, extra = {}, pending: string | null = null) =>
   resolveKey({ key, ...extra }, "row", pending);
@@ -19,6 +19,17 @@ describe("resolveKey", () => {
     expect(row("4").action).toEqual({ type: "set-preference", value: "soft-no" });
     expect(row("5").action).toEqual({ type: "set-preference", value: "off-limits" });
     expect(row("0").action).toEqual({ type: "set-preference", value: undefined });
+  });
+
+  it("lists every numbered preference binding accurately in SHORTCUTS (KB-4, SV-18)", () => {
+    const answerSection = SHORTCUTS.find((s) => s.section === "Answer")!;
+    const listed = Object.fromEntries(answerSection.keys);
+    for (const key of Object.keys(NUMBER_PREFERENCES)) {
+      expect(listed[key]).toBeTruthy();
+    }
+    expect(listed["4"]).toBe("Soft no");
+    expect(listed["5"]).toBe("Off limits");
+    expect(listed["0"]).toBe("Clear answer");
   });
 
   it("supports two-key sequences gg and dd", () => {

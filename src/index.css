@@ -287,8 +287,16 @@ textarea {
   padding: 0.2rem 0.5rem;
   min-height: 40px;
 }
-input::placeholder {
-  color: var(--c-slate);
+input::placeholder,
+textarea::placeholder {
+  color: #46536e;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 22px;
+  min-width: 22px;
+  width: 22px;
+  height: 22px;
 }
 input:focus,
 select:focus {
@@ -336,4 +344,63 @@ select:focus {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Optional standard readable system font mode (toggled from Navbar). */
+:root[data-font="readable"] {
+  --font-pixel: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+:root[data-font="readable"] body {
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+}
+:root[data-font="readable"] :is(h1, h2, h3, h4, .navbar-home, .navbar .link, button, .button) {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+:root[data-font="readable"] h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+:root[data-font="readable"] h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+:root[data-font="readable"] h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+:root[data-font="readable"] :is(button, .button, .navbar .link) {
+  font-size: 0.85rem;
+}
+:root[data-font="readable"] .landing-title,
+:root[data-font="readable"] .navbar-home {
+  text-shadow: none;
+}
+:root[data-font="readable"] summary {
+  line-height: 1.45;
+  text-underline-offset: 3px;
+}
+
+/* Inline links inside white cards use navy for WCAG AA contrast (AX-3). */
+:is(.compare-overview, .compare-section, .discuss-card, .conv-part, .menu-group, .share-dialog, .keyboard-help) a:not(.button) {
+  color: var(--c-navy);
+}
+:is(.compare-overview, .compare-section, .discuss-card, .conv-part, .menu-group, .share-dialog, .keyboard-help) a:not(.button):hover {
+  color: var(--c-blue);
+}
+.conv-part-topics .discuss-summary-group {
+  color: var(--c-mist);
+}
+.compare-source.compare-source-library {
+  color: #1d5c63;
+  opacity: 1;
+}
+.compare-source.compare-source-link {
+  color: var(--c-navy);
+  opacity: 1;
 }

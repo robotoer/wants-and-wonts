@@ -179,4 +179,21 @@ describe("Navbar", () => {
       screen.queryByRole("button", { name: "Toggle navigation menu" })
     ).not.toBeInTheDocument();
   });
+
+  it("toggles the readable font preference safely even if localStorage throws", () => {
+    delete document.documentElement.dataset.font;
+    render(
+      <MemoryRouter>
+        <Navbar title="My App" links={[{ to: "/menu", text: "Menu" }]} />
+      </MemoryRouter>
+    );
+    const toggle = screen.getByRole("button", { name: "Readable font" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset.font).toBe("readable");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.dataset.font).toBeUndefined();
+  });
 });
