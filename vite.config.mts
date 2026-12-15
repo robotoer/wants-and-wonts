@@ -14,6 +14,7 @@ export default defineConfig({
     relationshipMenu: resolve(import.meta.dirname, "relationship-menu/index.html"),
     smorgasbord: resolve(import.meta.dirname, "relationship-anarchy-smorgasbord/index.html"),
     nonEscalator: resolve(import.meta.dirname, "non-escalator-relationship/index.html"),
+    beyondEscalator: resolve(import.meta.dirname, "beyond-the-relationship-escalator/index.html"),
     defineTheRelationship: resolve(import.meta.dirname, "define-the-relationship/index.html"),
     boundaries: resolve(import.meta.dirname, "relationship-boundaries-list/index.html"),
     checkIn: resolve(import.meta.dirname, "relationship-check-in-questions/index.html"),

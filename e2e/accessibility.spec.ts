@@ -205,6 +205,7 @@ test.describe("Accessibility and visual presentation (AX-3, AX-6, SV-18)", () =>
         `/discuss?encoded=${encodeURIComponent(ANA)}&encoded=${encodeURIComponent(BEN)}`,
         "/library",
         "/support",
+        "/beyond-the-relationship-escalator/",
       ];
 
       for (const route of routes) {
