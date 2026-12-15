@@ -16,24 +16,25 @@ import {
 import { MenuGroup } from "../components/MenuGroup";
 import { MenuItem } from "../components/MenuItem";
 import { Person, RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
-import { MenuChange } from "../menu-editing";
-import { SaveState } from "../autosave";
-import { KeyAction, PREFERENCE_CYCLE, SEQUENCE_TIMEOUT_MS, resolveKey } from "../keyboard";
+import { MenuChange } from "../menu/menu-editing";
+import { SaveState } from "../storage/autosave";
+import { KeyAction, PREFERENCE_CYCLE, SEQUENCE_TIMEOUT_MS, resolveKey } from "../menu/keyboard";
 import { KeyboardHelp } from "../components/KeyboardHelp";
 import {
   GROUP_TEMPLATES,
   MENU_TEMPLATES,
   MenuTemplate,
   templateItemCount,
-} from "../templates";
+} from "../menu/templates";
 import { ShareDialog } from "../components/ShareDialog";
 import { MenuQuiz } from "../components/MenuQuiz";
-import { EntryMode, defaultEntryMode, saveEntryMode, savedEntryMode } from "../entry-mode";
+import { EntryMode, defaultEntryMode, saveEntryMode, savedEntryMode } from "../menu/entry-mode";
 import { useNarrow } from "../use-narrow";
 import { track } from "../analytics";
 import { Link } from "react-router-dom";
-import { useAfterSave } from "../persistence";
-import { createDict, hasOwn } from "../lib/dict";
+import { useAfterSave } from "../storage/persistence";
+import { createDict } from "../lib/dict";
+import { validateItemToGroup } from "../menu/editor-model";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { TemplateSuggestion } from "../components/TemplateSuggestion";
 import { platform } from "../platform";
@@ -327,14 +328,7 @@ export const MenuPage = ({
   // Home Screen on iPhone/iPad Safari (SV-11, SV-12).
   const { showHomeScreenHint } = useAfterSave(saveStatus);
   /** Why an item can't become a group right now, or undefined if it can (ED-14). */
-  const makeGroupBlockedReason = (text: string) => {
-    const name = text.trim();
-    if (!name) return "Give the item some text first";
-    if (hasOwn(menu, name)) {
-      return "There's already a group with this name";
-    }
-    return undefined;
-  };
+  const makeGroupBlockedReason = (text: string) => validateItemToGroup(menu, text);
   // Key (and future id) of each group's "new item" row, by group name.
   const pendingItemIds = useRef<Record<string, string>>(createDict());
   const pendingItemIdFor = (group: string) =>

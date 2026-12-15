@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { CoachError } from "../coach";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import { Conversation, loadConversation, newConversation, saveConversation, updateAreaNotes } from "../conversation";
 import { resetPlatform, setPlatform } from "../platform";
 import { readFlagsFromUrl, resetFlags } from "../flags";

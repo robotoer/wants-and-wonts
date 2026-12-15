@@ -14,9 +14,9 @@
  * same rules.
  */
 
-import type { SavedMenu } from "../menu-store";
+import type { SavedMenu } from "../storage/menu-store";
 import type { Person, RelationshipMenuDocument } from "../model/menu";
-import { uniqueTitle } from "../menu-titles";
+import { uniqueTitle } from "../menu/menu-titles";
 import { createDict, hasOwn } from "../lib/dict";
 import { MenuRecord, tombstone } from "./records";
 

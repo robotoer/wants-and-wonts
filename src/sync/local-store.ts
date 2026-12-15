@@ -20,7 +20,7 @@ import type { Local, MenuSyncState, SyncStates } from "./merge";
 import { Bytes, fromBase64Url, toBase64Url } from "./bytes";
 import { parseAccount } from "./api";
 import { createDict } from "../lib/dict";
-import { KeyValueStore, MENU_KEY_PREFIX, SavedMenu, menuKey, readStoredMenus, writeStoredMenu } from "../menu-store";
+import { KeyValueStore, MENU_KEY_PREFIX, SavedMenu, menuKey, readStoredMenus, writeStoredMenu } from "../storage/menu-store";
 
 export const SYNC_KEY = {
   code: "sync:code",

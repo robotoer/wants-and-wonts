@@ -28,7 +28,7 @@ import {
   mergeRecords,
   pushesFor,
 } from "./merge";
-import type { SavedMenu } from "../menu-store";
+import type { SavedMenu } from "../storage/menu-store";
 
 /** SY-31: changes are pushed about 2 s after the last save. */
 export const PUSH_DELAY_MS = 2_000;

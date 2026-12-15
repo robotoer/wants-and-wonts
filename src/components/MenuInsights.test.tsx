@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MenuInsights } from "./MenuInsights";
 import { RelationshipMenu } from "../model/menu";
-import { THEME_ANIMALS } from "../insights-content";
+import { THEME_ANIMALS } from "../insights/insights-content";
 
 const otterMenu: RelationshipMenu = {
   Romance: [

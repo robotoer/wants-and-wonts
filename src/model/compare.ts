@@ -1,5 +1,11 @@
 import { RelationshipMenuItemValue } from "./menu";
 
+/** The five focus zones used to group and filter comparison items. */
+export type Zone = "conflict" | "talk" | "open" | "quick" | "aligned";
+
+/** Filters on the compare page: a zone, everything, or items with notes. */
+export type FocusFilter = "all" | Zone | "notes";
+
 /**
  * One menu's answer for a compared item:
  * - a preference value when one was selected,

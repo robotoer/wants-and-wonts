@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { COMPARE_LIMIT, CompareSection, menuSlots } from "./CompareSection";
-import { encodeMenuSlug } from "../compare-slug";
-import { encodeData } from "../data-encoder";
+import { encodeMenuSlug } from "../links/compare-slug";
+import { encodeData } from "../links/data-encoder";
 
 const anaMenu = encodeData({ Time: [{ item: "Weekly time together", value: "must-have" }, { item: "Calls", value: "maybe" }] });
 const benMenu = encodeData({ Time: [{ item: "Weekly time together", value: "off-limits" }] });

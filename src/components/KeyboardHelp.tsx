@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { SHORTCUTS } from "../keyboard";
+import { SHORTCUTS } from "../menu/keyboard";
 import "./KeyboardHelp.css";
 
 /**

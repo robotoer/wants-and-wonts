@@ -2,9 +2,9 @@
  * Property tests for the character sheet and loot (docs/spec/insights.md, IN-10..IN-13).
  */
 import fc from "fast-check";
-import { RARITIES } from "../insights-content";
-import { ANSWERS, menuInsights } from "../menu-insights";
-import { QUOTE_MAX, canQuote, characterSheet, menuLoot, quote } from "../menu-loot";
+import { RARITIES } from "../insights/insights-content";
+import { ANSWERS, menuInsights } from "../insights/menu-insights";
+import { QUOTE_MAX, canQuote, characterSheet, menuLoot, quote } from "../insights/menu-loot";
 import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
 import { answerArb, menuArb } from "./arbitraries";
 

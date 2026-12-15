@@ -10,15 +10,15 @@ import {
   THEME_ANIMALS,
   THEME_CLASSES,
   THEME_LABELS,
-} from "../insights-content";
+} from "../insights/insights-content";
 import {
   MAX_SCORE,
   MenuInsights as Insights,
   menuInsights,
   pickWording,
   statPercent,
-} from "../menu-insights";
-import { characterSheet, lootName, menuLoot } from "../menu-loot";
+} from "../insights/menu-insights";
+import { characterSheet, lootName, menuLoot } from "../insights/menu-loot";
 import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
 import { ShareMyCard } from "./ShareMyCard";
 

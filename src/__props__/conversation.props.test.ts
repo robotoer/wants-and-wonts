@@ -4,7 +4,7 @@
  * comment, and survive the trip through a link (CV-6, CV-9).
  */
 import fc from "fast-check";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import {
   addComment,
   Comment,

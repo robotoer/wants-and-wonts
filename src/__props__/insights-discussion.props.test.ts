@@ -3,10 +3,10 @@
  * agenda (DS-2, DS-3) on generated menus.
  */
 import fc from "fast-check";
-import { compareMenus } from "../data-comparer";
-import { countByFilter, itemCategories } from "../compare-filters";
-import { Bucket, bucketOf, matchesFocusFilter, ZONES } from "../compare-focus";
-import { answerGap, byDifference, compareInsights, differenceScore, flattenComparison } from "../compare-insights";
+import { compareMenus } from "../compare/data-comparer";
+import { countByFilter, itemCategories } from "../compare/compare-filters";
+import { Bucket, bucketOf, matchesFocusFilter, ZONES } from "../compare/compare-focus";
+import { answerGap, byDifference, compareInsights, differenceScore, flattenComparison } from "../compare/compare-insights";
 import { buildAgenda, TopicKind } from "../discussion";
 import { menuArb } from "./arbitraries";
 

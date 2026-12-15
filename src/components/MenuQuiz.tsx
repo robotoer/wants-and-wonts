@@ -10,9 +10,9 @@
 
 import "./MenuQuiz.css";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ANSWER_CHOICES } from "../answer-choices";
-import { MenuChange } from "../menu-editing";
-import { firstOpenStep, quizProgress, quizSteps } from "../menu-quiz";
+import { ANSWER_CHOICES } from "../menu/answer-choices";
+import { MenuChange } from "../menu/menu-editing";
+import { firstOpenStep, quizProgress, quizSteps } from "../menu/menu-quiz";
 import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
 
 /** How long a picked answer stays highlighted before the next question. */

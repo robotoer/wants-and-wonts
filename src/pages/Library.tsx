@@ -15,17 +15,19 @@ import {
   relativeTime,
   shortDate,
   sortMenus,
-} from "../library-info";
+} from "../menu/library-info";
 import { RandomAvatar } from "react-random-avatars";
 import { openedFromState, track, trackOnce } from "../analytics";
-import { exportMenus } from "../export-menus";
-import { importSummary, TextImport } from "../import-menus";
+import { exportMenus } from "../import-export/export-menus";
+import {
+  importSummary,
+  isUnsupportedExternalMenuUrl,
+  readChosenImportFile,
+  TextImport,
+} from "../import-export/import-menus";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { ConversationList } from "../components/ConversationList";
 import { useSync } from "../sync/context";
-
-/** Backups are a few kilobytes per menu: anything far bigger isn't one (SV-14). */
-const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Renders the Library page, displaying a list of relationship menus.
@@ -113,9 +115,7 @@ export const LibraryPage = ({
   };
   const runImport = async (text: string) => {
     if (!onImport || importing) return;
-    // noescalator.com (and so relationshipmenu.com) keeps a shared menu on its own
-    // server and loads it with its own code, so another site can't read it (SV-16).
-    if (/noescalator\.com|relationshipmenu\.com/i.test(text) && !/encoded=/.test(text)) {
+    if (isUnsupportedExternalMenuUrl(text)) {
       setImported(
         "That noescalator.com link keeps its menu on their site, so it can't be read here. Open it, copy the items into a list like “Weekly time together — must have”, and paste that instead."
       );
@@ -162,58 +162,18 @@ export const LibraryPage = ({
     // Let the same file be chosen again later.
     input.value = "";
     if (!file) return;
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setImported("That file is too big to be a menu. Choose the menu file, spreadsheet or backup itself.");
-      return;
-    }
-    // An Excel workbook (Google Sheets' "Download → Microsoft Excel", and the
-    // popular web menu's own export): read as the table it is. Lazy, like the PDF.
-    if (/\.xls[xm]$/i.test(file.name)) {
-      setImporting(true);
-      try {
-        const { sheetAsTsv } = await import("../import-xlsx");
-        const tsv = sheetAsTsv(new Uint8Array(await file.arrayBuffer()));
-        await importFile(tsv, file.name.replace(/\.xls[xm]$/i, ".tsv"));
-      } catch (e) {
-        console.error("Failed to read the workbook:", e);
-        setImported("Couldn't read that workbook. In Excel or Google Sheets, save it as CSV and choose that instead.");
-      } finally {
-        setImporting(false);
-      }
-      return;
-    }
-    // A relationshipmenu.org PDF carries its menu as an attached JSON file. The PDF
-    // reader is a separate download, loaded only when a PDF is actually chosen.
-    if (/\.pdf$/i.test(file.name)) {
-      setImporting(true);
-      try {
-        const { menuJsonFromPdf } = await import("../import-pdf");
-        const json = await menuJsonFromPdf(await file.arrayBuffer());
-        if (!json) {
-          setImported(
-            "That PDF doesn't have a menu inside it. Export the menu from relationshipmenu.org as a .json, .rmenu or .relationshipmenu file instead."
-          );
-          return;
-        }
-        await importFile(json, file.name.replace(/\.pdf$/i, ".json"));
-      } catch (e) {
-        console.error("Failed to read the PDF:", e);
-        setImported("Couldn't read that PDF. Try the .json, .rmenu or .relationshipmenu file instead.");
-      } finally {
-        setImporting(false);
-      }
-      return;
-    }
-    let text: string;
+    setImporting(true);
+    let readResult: Awaited<ReturnType<typeof readChosenImportFile>>;
     try {
-      // Read here, on this device: nothing is uploaded.
-      text = await file.text();
-    } catch (e) {
-      console.error("Failed to read the import file:", e);
-      setImported("Couldn't read that file. Try choosing it again.");
+      readResult = await readChosenImportFile(file);
+    } finally {
+      setImporting(false);
+    }
+    if (!readResult.ok) {
+      setImported(readResult.message);
       return;
     }
-    await importFile(text, file.name);
+    await importFile(readResult.content, readResult.fileName);
   };
 
   return (

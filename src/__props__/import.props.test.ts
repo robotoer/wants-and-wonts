@@ -4,10 +4,10 @@
  * and uniqueTitle on random libraries and random incoming menus.
  */
 import fc from "fast-check";
-import { decodeCompareSlug, encodeMenuSlug } from "../compare-slug";
-import { encodeData } from "../data-encoder";
-import { IncomingMenu, planImport } from "../import-menus";
-import { isNumberedCopyOf, uniqueTitle } from "../menu-titles";
+import { decodeCompareSlug, encodeMenuSlug } from "../links/compare-slug";
+import { encodeData } from "../links/data-encoder";
+import { IncomingMenu, planImport } from "../import-export/import-menus";
+import { isNumberedCopyOf, uniqueTitle } from "../menu/menu-titles";
 import { RelationshipMenuDocument } from "../model/menu";
 import { menuArb } from "./arbitraries";
 

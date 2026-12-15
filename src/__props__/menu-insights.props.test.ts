@@ -2,8 +2,8 @@
  * Property tests for "Just for fun" (docs/spec/insights.md) on generated menus.
  */
 import fc from "fast-check";
-import { BADGE_TEXT, THEMES } from "../insights-content";
-import { HATCH_AT, THEME_MIN, menuInsights, rankThemes, themeOf } from "../menu-insights";
+import { BADGE_TEXT, THEMES } from "../insights/insights-content";
+import { HATCH_AT, THEME_MIN, menuInsights, rankThemes, themeOf } from "../insights/menu-insights";
 import { RelationshipMenu } from "../model/menu";
 import { menuArb } from "./arbitraries";
 

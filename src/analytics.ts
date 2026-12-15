@@ -10,8 +10,8 @@
 
 import { VIA_EVENTS, currentVia } from "./visit";
 
-import { FocusFilter } from "./compare-focus";
-import { LibrarySort } from "./library-info";
+import { FocusFilter } from "./model/compare";
+import { LibrarySort } from "./model/menu";
 
 type LinkKind = "menu" | "template" | "invite" | "menu_slug" | "template_slug";
 /** Where someone opened the Support page from. */

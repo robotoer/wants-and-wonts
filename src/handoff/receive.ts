@@ -7,8 +7,8 @@
  * address, which sends the next part or opens the page that was asked for.
  */
 
-import { planImport } from "../import-menus";
-import type { Storage } from "../storage";
+import { planImport } from "../import-export/import-menus";
+import type { Storage } from "../storage/storage";
 import { encodeHandoffReply, parseHandoffRequest } from "./format";
 import { OLD_ORIGIN } from "./origins";
 

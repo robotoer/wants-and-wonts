@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { track } from "../analytics";
 import type { RelationshipMenu } from "../model/menu";
 import { resetPlatform, setPlatform } from "../platform";
-import { createShareCard } from "../share-card";
+import { createShareCard } from "../insights/share-card";
 import { MenuInsights } from "./MenuInsights";
 import { ShareMyCard } from "./ShareMyCard";
 
 vi.mock("../analytics", () => ({ track: vi.fn() }));
-vi.mock("../share-card", () => ({
+vi.mock("../insights/share-card", () => ({
   SHARE_CARD_URL: "https://wantsandwonts.com/",
   createShareCard: vi.fn(),
 }));

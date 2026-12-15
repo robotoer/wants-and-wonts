@@ -5,7 +5,7 @@ import {
   ComparedMenuItemValue,
   compareValueClass,
 } from "../model/compare";
-import { BUCKETS, bucketOf } from "../compare-focus";
+import { BUCKETS, bucketOf } from "../compare/compare-focus";
 
 export { COMPARE_VALUE_GLYPHS, COMPARE_VALUE_LABELS, compareValueClass };
 

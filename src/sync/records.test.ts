@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { encodeData } from "../data-encoder";
+import { encodeData } from "../links/data-encoder";
 import { type Bytes, concat, fromBase64Url, fromHex, fromUtf8, toBase64Url, toHex, utf8 } from "./bytes";
 import { type SyncKeys, deriveKeys, hkdf } from "./keys";
 import {

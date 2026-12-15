@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { ADVANCE_MS, MenuQuiz } from "./MenuQuiz";
-import { applyMenuChange, MenuChange } from "../menu-editing";
+import { applyMenuChange, MenuChange } from "../menu/menu-editing";
 import { RelationshipMenu } from "../model/menu";
 
 const START: RelationshipMenu = {

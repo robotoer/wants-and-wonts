@@ -5,11 +5,11 @@
  * exportText, menuEntries, planTextImport and importSummary.
  */
 import fc from "fast-check";
-import { decodeCompareSlug, encodeMenuSlug } from "../compare-slug";
-import { encodeData } from "../data-encoder";
-import { exportText, menuLink } from "../export-menus";
-import { importSummary, menuEntries, planTextImport } from "../import-menus";
-import { isNumberedCopyOf } from "../menu-titles";
+import { decodeCompareSlug, encodeMenuSlug } from "../links/compare-slug";
+import { encodeData } from "../links/data-encoder";
+import { exportText, menuLink } from "../import-export/export-menus";
+import { importSummary, menuEntries, planTextImport } from "../import-export/import-menus";
+import { isNumberedCopyOf } from "../menu/menu-titles";
 import { RelationshipMenuDocument } from "../model/menu";
 import { menuArb } from "./arbitraries";
 

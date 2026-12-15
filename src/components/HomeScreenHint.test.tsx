@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { HomeScreenHint } from "./HomeScreenHint";
-import { BrowserInfo, HOME_SCREEN_HINT_DISMISSED_KEY } from "../persistence";
+import { BrowserInfo, HOME_SCREEN_HINT_DISMISSED_KEY } from "../storage/persistence";
 
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";

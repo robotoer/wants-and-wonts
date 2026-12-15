@@ -4,8 +4,8 @@
  * an earlier run that stopped part-way, and on runs that crash after any write.
  */
 import fc from "fast-check";
-import { KeyValueStore, MENU_KEY_PREFIX, StoredMenu, migrateLegacyMenus, readLegacyEntries, readStoredMenus, writeStoredMenu } from "../menu-store";
-import { latestByTitle } from "../storage";
+import { KeyValueStore, MENU_KEY_PREFIX, StoredMenu, migrateLegacyMenus, readLegacyEntries, readStoredMenus, writeStoredMenu } from "../storage/menu-store";
+import { latestByTitle } from "../storage/storage";
 
 /** An in-memory localStorage; can be told to fail ("crash") after N writes. */
 class FakeStore implements KeyValueStore {
