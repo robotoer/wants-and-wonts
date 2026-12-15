@@ -7,10 +7,11 @@
  * the server's error code and, for 412, the current record.
  */
 
+import { SYNC_WIRE_LIMITS, rotationMessage } from "../../shared/protocol";
 import type { AccountStatus, CheckoutPlan, SyncAccount } from "./context";
 import type { SyncKeys } from "./keys";
 import { Bytes, toBase64Url, utf8 } from "./bytes";
-import { PROTOCOL, authorizationHeader } from "./sign";
+import { authorizationHeader } from "./sign";
 
 export class ApiError extends Error {
   constructor(
@@ -81,14 +82,16 @@ export const parseAccount = (value: unknown): SyncAccount => {
     lapsedAt: numOrNull(v.lapsedAt),
     purgeAt: numOrNull(v.purgeAt),
     purgeSoon: v.purgeSoon === true,
-    limits: { menus: num(limits.menus, 500), menuBytes: num(limits.menuBytes, 65536), totalBytes: num(limits.totalBytes, 4194304) },
+    limits: {
+      menus: num(limits.menus, SYNC_WIRE_LIMITS.menus),
+      menuBytes: num(limits.menuBytes, SYNC_WIRE_LIMITS.menuBytes),
+      totalBytes: num(limits.totalBytes, SYNC_WIRE_LIMITS.totalBytes),
+    },
     usage: { menus: num(usage.menus, 0), bytes: num(usage.bytes, 0) },
   };
 };
 
-/** The message the new key signs for `POST /v1/account/rotate` (server/src/accounts.ts). */
-export const rotationMessage = (oldAccountId: string, newAccountId: string, ts: number) =>
-  [PROTOCOL, "rotate", oldAccountId, newAccountId, String(ts)].join("\n");
+export { rotationMessage };
 
 type SendOptions = {
   body?: Uint8Array;

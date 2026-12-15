@@ -18,6 +18,7 @@
  * the app itself did; the menu is kept under the same key.
  */
 
+import { sha256, toBase64Url, utf8 } from "../../shared/bytes";
 import { recoverIpfsMenus } from "../ipfs-recovery";
 import { newMenuId } from "../menu-id";
 import { KeyValueStore, migrateLegacyMenus, readStoredMenus } from "../menu-store";
@@ -85,14 +86,9 @@ export const collectMenus = async (
     }));
 };
 
-const toBase64Url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
 /** A menu's fingerprint: its title, items, answers and person, not its dates. */
-export const menuFingerprint = async ({ title, encoded, person }: HandoffMenu): Promise<string> => {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([title, encoded, person ?? null])));
-  return toBase64Url(new Uint8Array(digest).slice(0, 16));
-};
+export const menuFingerprint = async ({ title, encoded, person }: HandoffMenu): Promise<string> =>
+  toBase64Url((await sha256(utf8(JSON.stringify([title, encoded, person ?? null])))).slice(0, 16));
 
 /** The request URL for the first menus of `menus` that fit in `maxLength` (always at least one). */
 export const nextPart = (

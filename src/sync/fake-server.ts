@@ -9,11 +9,11 @@
  * devices against each other.
  */
 
+import { MAX_SKEW_SECONDS, SYNC_WIRE_LIMITS, parseAuthHeader, rotationMessage } from "../../shared/protocol";
 import type { AccountStatus, CheckoutPlan } from "./context";
 import { accountIdForKey } from "./keys";
 import { canonicalRequest } from "./sign";
-import { fromBase64Url, sha256, toBase64Url, utf8 } from "./bytes";
-import { rotationMessage } from "./api";
+import { ID_PATTERN, fromBase64Url, sha256, toBase64Url, utf8 } from "./bytes";
 
 type Row = { id: string; version: number; seq: number; deleted: boolean; updatedAt: number; ciphertext: string; size: number };
 type Account = {
@@ -27,7 +27,7 @@ type Account = {
 
 export type FakeRequest = { method: string; path: string; account: string | null; status: number; bodyText: string };
 
-const LIMITS = { menus: 500, menuBytes: 65536, totalBytes: 4 * 1024 * 1024 };
+const LIMITS = { menus: SYNC_WIRE_LIMITS.menus, menuBytes: SYNC_WIRE_LIMITS.menuBytes, totalBytes: SYNC_WIRE_LIMITS.totalBytes };
 const PAGE = 100;
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -63,15 +63,16 @@ export const createFakeServer = (options: { now?: () => number } = {}) => {
   };
 
   const authenticate = async (method: string, pathAndQuery: string, header: string | null, body: Uint8Array) => {
-    const match = header?.match(/^MenuSync v1 account=([A-Za-z0-9_-]{22}), key=([A-Za-z0-9_-]+), ts=(\d{1,12}), sig=([A-Za-z0-9_-]+)$/);
-    if (!match) return null;
-    const [, accountId, keyText, tsText, sigText] = match as unknown as [string, string, string, string, string];
+    const fields = parseAuthHeader(header, "MenuSync");
+    if (!fields) return null;
+    const { account: accountId, key: keyText, ts: tsText, sig: sigText } = fields;
+    if (!accountId || !keyText || !tsText || !sigText || !ID_PATTERN.test(accountId) || !/^\d{1,12}$/.test(tsText)) return null;
     const key = fromBase64Url(keyText);
     const sig = fromBase64Url(sigText);
     if (key?.length !== 32 || sig?.length !== 64) return null;
     if ((await accountIdForKey(key)) !== accountId) return null;
     const ts = Number(tsText);
-    if (Math.abs(ts - Math.floor(now() / 1000)) > 300) return null;
+    if (Math.abs(ts - Math.floor(now() / 1000)) > MAX_SKEW_SECONDS) return null;
     const message = canonicalRequest(method, pathAndQuery, ts, toBase64Url(await sha256(body)));
     if (!(await verify(key, sig, utf8(message)))) return null;
     return { accountId, ts };

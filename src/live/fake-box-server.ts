@@ -4,6 +4,7 @@
  * signatures the way the server does, so a signing mistake fails here too.
  */
 
+import { MAX_SKEW_SECONDS, parseAuthHeader } from "../../shared/protocol";
 import { fromBase64Url, sha256, toBase64Url, utf8 } from "../sync/bytes";
 import { boxCanonicalRequest, memberIdFor } from "./box-crypto";
 
@@ -30,15 +31,15 @@ export const createFakeBoxServer = ({ now = () => Date.now() } = {}) => {
   const error = (status: number, code: string, extra: Record<string, unknown> = {}) => reply(status, { error: code, ...extra });
 
   const authMember = async (request: Request, boxId: string, body: Uint8Array) => {
-    const header = request.headers.get("authorization") ?? "";
-    const m = header.match(/^MenuBox v1 box=([^,]+), key=([^,]+), ts=(\d+), sig=(.+)$/);
-    if (!m || m[1] !== boxId) return null;
-    const key = fromBase64Url(m[2]);
-    const sig = fromBase64Url(m[4]);
+    const fields = parseAuthHeader(request.headers.get("authorization"), "MenuBox");
+    if (!fields || fields.box !== boxId || !fields.key || !fields.ts || !fields.sig || !/^\d{1,12}$/.test(fields.ts)) return null;
+    const key = fromBase64Url(fields.key);
+    const sig = fromBase64Url(fields.sig);
     if (!key || !sig) return null;
-    if (Math.abs(now() / 1000 - Number(m[3])) > 300) return null;
+    const ts = Number(fields.ts);
+    if (Math.abs(now() / 1000 - ts) > MAX_SKEW_SECONDS) return null;
     const url = new URL(request.url);
-    const message = boxCanonicalRequest(request.method, url.pathname + url.search, Number(m[3]), toBase64Url(await sha256(body)));
+    const message = boxCanonicalRequest(request.method, url.pathname + url.search, ts, toBase64Url(await sha256(body)));
     const publicKey = await crypto.subtle.importKey("raw", key, { name: "Ed25519" }, false, ["verify"]);
     if (!(await crypto.subtle.verify({ name: "Ed25519" }, publicKey, sig, utf8(message)))) return null;
     const memberId = await memberIdFor(key);

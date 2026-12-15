@@ -8,9 +8,9 @@
 
 import { requireAccount, requireWritable, usage } from "./accounts";
 import type { Caller } from "./auth";
-import { ID_PATTERN, toBase64Url } from "./bytes";
+import { toBase64Url } from "./bytes";
 import { LIMITS, type Env } from "./env";
-import { HttpError, json } from "./http";
+import { HttpError, json, parseIfMatch, parseSinceParam, requireId } from "./http";
 
 type MenuRow = {
   menu_id: string;
@@ -36,7 +36,7 @@ const toJson = (row: MenuRow) => ({
 });
 
 export const checkMenuId = (id: string) => {
-  if (!ID_PATTERN.test(id)) throw new HttpError(400, "bad_menu_id");
+  requireId(id, "bad_menu_id");
 };
 
 /**
@@ -45,9 +45,7 @@ export const checkMenuId = (id: string) => {
  */
 export const listMenus = async (env: Env, caller: Caller, url: URL): Promise<Response> => {
   const account = await requireAccount(env, caller);
-  const sinceText = url.searchParams.get("since") ?? "0";
-  if (!/^\d{1,15}$/.test(sinceText)) throw new HttpError(400, "bad_request");
-  const since = Number(sinceText);
+  const since = parseSinceParam(url);
   const purged = account.purged_seq;
   // Tombstones older than 180 days are forgotten. A device whose cursor is older
   // than one of them must pull everything and treat synced-but-missing menus as
@@ -74,12 +72,6 @@ const currentRow = (env: Env, accountId: string, menuId: string) =>
   )
     .bind(accountId, menuId)
     .first<MenuRow>();
-
-/** Parses If-Match: "3" (or 3). */
-const parseIfMatch = (header: string | null): number | null => {
-  const match = header?.trim().match(/^"?(\d{1,12})"?$/);
-  return match?.[1] ? Number(match[1]) : null;
-};
 
 const versionMismatch = async (env: Env, accountId: string, menuId: string) => {
   const current = await currentRow(env, accountId, menuId);

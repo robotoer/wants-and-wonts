@@ -36,25 +36,32 @@
  * A tombstone is the same, with "deleted": true and an empty title and menu.
  */
 
+import {
+  AEAD_OVERHEAD_BYTES,
+  NONCE_BYTES,
+  TAG_BYTES,
+  openAesGcm,
+  padToBlock,
+  sealAesGcm,
+  unpadFromBlock,
+} from "../../shared/block-crypto";
+import { SYNC_WIRE_LIMITS } from "../../shared/protocol";
 import type { Person } from "../model/menu";
-import { type Bytes, ID_PATTERN, concat, fromBase64Url, fromUtf8, randomBytes, utf8 } from "./bytes";
+import { type Bytes, ID_PATTERN, fromBase64Url, fromUtf8, utf8 } from "./bytes";
 import type { SyncKeys } from "./keys";
 import { PROTOCOL } from "./sign";
 
 export const RECORD_FORMAT = 1;
 export const PAD_BLOCK_BYTES = 1024;
-export const NONCE_BYTES = 12;
-export const TAG_BYTES = 16;
+export { NONCE_BYTES, TAG_BYTES };
 /** Nonce + tag. */
-export const RECORD_OVERHEAD_BYTES = NONCE_BYTES + TAG_BYTES;
+export const RECORD_OVERHEAD_BYTES = AEAD_OVERHEAD_BYTES;
 
-/** The server's limits (server/src/env.ts LIMITS): 64 KiB per menu, 4 KiB per tombstone. */
-const SERVER_MENU_BYTES = 64 * 1024;
-const SERVER_TOMBSTONE_BYTES = 4 * 1024;
+/** The server's limits (shared/protocol.ts SYNC_WIRE_LIMITS): 64 KiB per menu, 4 KiB per tombstone. */
 const fit = (limit: number) => Math.floor((limit - RECORD_OVERHEAD_BYTES) / PAD_BLOCK_BYTES) * PAD_BLOCK_BYTES;
 /** The largest padded plaintext the server will take: 63 KiB for a menu, 3 KiB for a tombstone. */
-export const MAX_PADDED_BYTES = fit(SERVER_MENU_BYTES);
-export const MAX_TOMBSTONE_PADDED_BYTES = fit(SERVER_TOMBSTONE_BYTES);
+export const MAX_PADDED_BYTES = fit(SYNC_WIRE_LIMITS.menuBytes);
+export const MAX_TOMBSTONE_PADDED_BYTES = fit(SYNC_WIRE_LIMITS.tombstoneBytes);
 
 const AAD_BYTES = 65;
 const MAX_VERSION = Number.MAX_SAFE_INTEGER;
@@ -128,21 +135,10 @@ export const recordAad = (accountId: string, menuId: string, version: number, de
 };
 
 /** Length prefix, then the bytes, then zeros to the next multiple of 1 KiB. */
-export const pad = (plain: Uint8Array): Bytes => {
-  const padded = new Uint8Array(Math.ceil((4 + plain.length) / PAD_BLOCK_BYTES) * PAD_BLOCK_BYTES);
-  new DataView(padded.buffer).setUint32(0, plain.length);
-  padded.set(plain, 4);
-  return padded;
-};
+export const pad = (plain: Uint8Array): Bytes => padToBlock(plain, PAD_BLOCK_BYTES);
 
 /** The inverse of pad(). Returns null unless the padding is exactly what pad() writes. */
-export const unpad = (padded: Uint8Array): Bytes | null => {
-  if (padded.length < 4) return null;
-  const length = new DataView(padded.buffer, padded.byteOffset, padded.byteLength).getUint32(0);
-  if (padded.length !== Math.ceil((4 + length) / PAD_BLOCK_BYTES) * PAD_BLOCK_BYTES) return null;
-  for (let i = 4 + length; i < padded.length; i++) if (padded[i] !== 0) return null;
-  return padded.slice(4, 4 + length);
-};
+export const unpad = (padded: Uint8Array): Bytes | null => unpadFromBlock(padded, PAD_BLOCK_BYTES);
 
 /** The plaintext JSON, with its fields in a fixed order. */
 const toPlaintext = (record: MenuRecord) =>
@@ -192,13 +188,7 @@ export const encryptRecord = async (
     if (padded.length > (deleted ? MAX_TOMBSTONE_PADDED_BYTES : MAX_PADDED_BYTES)) {
       throw new SyncRecordError("too_large", "This menu is too big to sync.");
     }
-    const nonce = randomBytes(NONCE_BYTES);
-    const sealed = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv: nonce, additionalData, tagLength: TAG_BYTES * 8 },
-      keys.encryptionKey,
-      padded
-    );
-    return concat(nonce, new Uint8Array(sealed));
+    return await sealAesGcm(keys.encryptionKey, padded, additionalData);
   } finally {
     padded.fill(0);
   }
@@ -262,13 +252,7 @@ export const decryptRecord = async (
   const additionalData = recordAad(keys.accountId, stored.id, stored.version, stored.deleted === true);
   let padded: Bytes;
   try {
-    padded = new Uint8Array(
-      await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: bytes.slice(0, NONCE_BYTES), additionalData, tagLength: TAG_BYTES * 8 },
-        keys.encryptionKey,
-        bytes.slice(NONCE_BYTES)
-      )
-    );
+    padded = await openAesGcm(keys.encryptionKey, bytes, additionalData);
   } catch {
     throw unreadable();
   }

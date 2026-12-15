@@ -1,14 +1,16 @@
 /** Supporter accounts: status, limits and the account endpoints (SY-8, SY-63, SY-66…SY-68). */
 
-import { PROTOCOL, accountIdForKey, verifyEd25519, type Caller } from "./auth";
+import { type AccountStatus, rotationMessage } from "../../shared/protocol";
+import { accountIdForKey, verifyEd25519, type Caller } from "./auth";
 import { deleteBoxesWhere } from "./boxes";
 import { coachUsageKeys } from "./coach-usage";
 import { fromBase64Url, utf8 } from "./bytes";
 import { LIMITS, PURGE_AFTER_MS, PURGE_WARNING_MS, type Env } from "./env";
-import { HttpError, json, noContent, parseJson } from "./http";
+import { HttpError, json, noContent, parseBytes32, parseJson } from "./http";
 import { cancelSubscription, updateSubscriptionAccount } from "./stripe";
 
-export type Status = "active" | "past_due" | "lifetime" | "lapsed";
+export type Status = AccountStatus;
+export { rotationMessage };
 
 export type AccountRow = {
   account_id: string;
@@ -120,10 +122,6 @@ export const deleteAccount = async (env: Env, caller: Caller): Promise<Response>
   return noContent();
 };
 
-/** The message a new key signs to prove the rotating device holds it (SY-8). */
-export const rotationMessage = (oldAccountId: string, newAccountId: string, ts: number) =>
-  [PROTOCOL, "rotate", oldAccountId, newAccountId, String(ts)].join("\n");
-
 /**
  * POST /v1/account/rotate (SY-8). Body: { key, proof }. Signed by the old key; `proof`
  * is the new key's signature over rotationMessage(). Moves the supporter status to
@@ -145,9 +143,9 @@ export const rotateAccount = async (env: Env, caller: Caller, body: Uint8Array):
   const commitWithin = env.ROTATION_COMMIT_MS !== undefined ? Number(env.ROTATION_COMMIT_MS) : ROTATION_COMMIT_MS;
   const account = await requireAccount(env, caller);
   const input = parseJson(body);
-  const newKey = typeof input.key === "string" ? fromBase64Url(input.key) : null;
+  const newKey = parseBytes32(input.key);
   const proof = typeof input.proof === "string" ? fromBase64Url(input.proof) : null;
-  if (newKey?.length !== 32 || proof?.length !== 64) throw new HttpError(400, "bad_request");
+  if (!newKey || proof?.length !== 64) throw new HttpError(400, "bad_request");
   const newAccountId = await accountIdForKey(newKey);
   if (newAccountId === caller.accountId) throw new HttpError(400, "bad_request");
   if (!(await verifyEd25519(newKey, proof, utf8(rotationMessage(caller.accountId, newAccountId, caller.ts))))) {

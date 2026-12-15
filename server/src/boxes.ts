@@ -11,7 +11,7 @@ import { canWrite, requireWritable, type Status } from "./accounts";
 import { memberIdForKey, type BoxCaller, type Caller } from "./auth";
 import { ID_PATTERN, fromBase64Url, sha256, timingSafeEqual, toBase64Url } from "./bytes";
 import { BOX_LIMITS, INVITE_TTL_MS, type Env } from "./env";
-import { HttpError, json, noContent, parseJson } from "./http";
+import { HttpError, json, noContent, parseBytes32, parseIfMatch, parseJson, parseSinceParam, requireId } from "./http";
 import { notifyBox, notifyKind } from "./notify";
 
 /** Starts work that outlives the response (ctx.waitUntil in the Worker). */
@@ -48,16 +48,6 @@ const MIN_COPY_BYTES = 28;
 
 const badRequest = () => new HttpError(400, "bad_request");
 const notFound = () => new HttpError(404, "not_found");
-
-const checkId = (id: string) => {
-  if (!ID_PATTERN.test(id)) throw badRequest();
-};
-
-/** A base64url field that must decode to exactly 32 bytes (keys, SHA-256 hashes). */
-const bytes32 = (value: unknown): Uint8Array | null => {
-  const bytes = typeof value === "string" ? fromBase64Url(value) : null;
-  return bytes?.length === 32 ? bytes : null;
-};
 
 const getBox = (db: D1Database, boxId: string) =>
   db.prepare("SELECT * FROM boxes WHERE box_id = ?").bind(boxId).first<BoxRow>();
@@ -97,8 +87,8 @@ export const loadMember = async (env: Env, caller: BoxCaller): Promise<Member> =
 export const createBox = async (env: Env, caller: Caller, body: Uint8Array): Promise<Response> => {
   const input = parseJson(body);
   const boxId = typeof input.boxId === "string" && ID_PATTERN.test(input.boxId) ? input.boxId : null;
-  const joinHash = bytes32(input.joinHash);
-  const hostKey = bytes32(input.hostKey);
+  const joinHash = parseBytes32(input.joinHash);
+  const hostKey = parseBytes32(input.hostKey);
   if (!boxId || !joinHash || !hostKey) throw badRequest();
   await requireWritable(env, caller);
   const memberId = await memberIdForKey(hostKey);
@@ -133,9 +123,9 @@ export const createBox = async (env: Env, caller: Caller, body: Uint8Array): Pro
  * admits the device's key as a member. Joining again is harmless.
  */
 export const joinBox = async (env: Env, boxId: string, body: Uint8Array): Promise<Response> => {
-  checkId(boxId);
+  requireId(boxId);
   const input = parseJson(body);
-  const key = bytes32(input.key);
+  const key = parseBytes32(input.key);
   const join = typeof input.join === "string" ? fromBase64Url(input.join) : null;
   if (!key || !join || join.length === 0) throw badRequest();
   const box = await getBox(env.DB, boxId);
@@ -172,7 +162,7 @@ export const joinBox = async (env: Env, boxId: string, body: Uint8Array): Promis
  */
 export const newInvite = async (env: Env, member: Member, body: Uint8Array): Promise<Response> => {
   if (!member.isHost) throw new HttpError(403, "not_host");
-  const joinHash = bytes32(parseJson(body).joinHash);
+  const joinHash = parseBytes32(parseJson(body).joinHash);
   if (!joinHash) throw badRequest();
   // NT-16: a lapsed host's box is read-only, and that includes letting new people in.
   if (!member.writable) throw new HttpError(402, "read_only");
@@ -189,13 +179,12 @@ export const newInvite = async (env: Env, member: Member, body: Uint8Array): Pro
  * and how many members it has. One batch, so `seq` and the copies agree.
  */
 export const listCopies = async (env: Env, member: Member, url: URL): Promise<Response> => {
-  const sinceText = url.searchParams.get("since") ?? "0";
-  if (!/^\d{1,15}$/.test(sinceText)) throw badRequest();
+  const since = parseSinceParam(url);
   const [box, copies, members] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare("SELECT seq FROM boxes WHERE box_id = ?").bind(member.boxId),
     env.DB.prepare(
       "SELECT member_id, version, seq, updated_at, ciphertext FROM box_copies WHERE box_id = ? AND seq > ? ORDER BY seq"
-    ).bind(member.boxId, Number(sinceText)),
+    ).bind(member.boxId, since),
     env.DB.prepare("SELECT COUNT(*) AS n FROM box_members WHERE box_id = ?").bind(member.boxId),
   ]);
   const seq = (box?.results[0] as { seq: number } | undefined)?.seq;
@@ -212,12 +201,6 @@ export const listCopies = async (env: Env, member: Member, url: URL): Promise<Re
     readOnly: !member.writable,
     members: (members?.results[0] as { n: number } | undefined)?.n ?? 0,
   });
-};
-
-/** Parses If-Match: "3" (or 3). */
-const parseIfMatch = (header: string | null): number | null => {
-  const match = header?.trim().match(/^"?(\d{1,12})"?$/);
-  return match?.[1] ? Number(match[1]) : null;
 };
 
 /** After a write that matched nothing: 404 if the member or box went meanwhile, else 412. */
@@ -245,7 +228,7 @@ export const putCopy = async (
   body: Uint8Array,
   background: Background = () => undefined
 ): Promise<Response> => {
-  checkId(memberId);
+  requireId(memberId);
   if (memberId !== member.memberId) throw new HttpError(403, "not_yours");
   if (body.length < MIN_COPY_BYTES) throw badRequest();
   if (!member.writable) throw new HttpError(402, "read_only");

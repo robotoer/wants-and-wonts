@@ -33,32 +33,27 @@ type Context = {
   background: Background;
 };
 
-type Route = {
+type RouteBase = {
   /** For logs: a pattern, never the concrete path (SY-44). */
   pattern: string;
   method: string;
   path: RegExp;
   /** Largest accepted body, in bytes. */
   maxBody: number;
-  /**
-   * "signed": Ed25519-signed by a sync account (SY-6). "sensitive": also the
-   * stricter per-account limit. "member": signed with a box key by a member of
-   * the box in the path (notifications.md §7a, NT-12); the first path parameter
-   * is the box id.
-   */
-  auth: "none" | "signed" | "sensitive" | "member";
-  handle: (ctx: Context, body: Uint8Array, caller: Caller | null, member: Member | null) => Promise<Response>;
 };
 
-const signed = (caller: Caller | null): Caller => {
-  if (!caller) throw new HttpError(401, "unauthorized");
-  return caller;
-};
-
-const asMember = (member: Member | null): Member => {
-  if (!member) throw new HttpError(401, "unauthorized");
-  return member;
-};
+/**
+ * Discriminated union on `auth` so each handler receives its exact verified
+ * caller type without runtime non-null assertions:
+ * - "none": unauthenticated (or IP-rate-limited inside the handler)
+ * - "signed": Ed25519-signed by a sync account (SY-6)
+ * - "sensitive": signed + stricter per-account rate limit
+ * - "member": signed with a box key by a member of the box in `params[0]` (NT-12)
+ */
+type Route =
+  | (RouteBase & { auth: "none"; handle: (ctx: Context, body: Uint8Array) => Promise<Response> })
+  | (RouteBase & { auth: "signed" | "sensitive"; handle: (ctx: Context, body: Uint8Array, caller: Caller) => Promise<Response> })
+  | (RouteBase & { auth: "member"; handle: (ctx: Context, body: Uint8Array, member: Member) => Promise<Response> });
 
 const VISITOR_PATTERN = "GET /v1/visitor";
 
@@ -77,47 +72,47 @@ const ROUTES: Route[] = [
   },
   {
     pattern: "GET /v1/account", method: "GET", path: /^\/v1\/account$/, maxBody: 0, auth: "signed",
-    handle: ({ env }, _b, caller) => getAccountStatus(env, signed(caller)),
+    handle: ({ env }, _b, caller) => getAccountStatus(env, caller),
   },
   {
     pattern: "DELETE /v1/account", method: "DELETE", path: /^\/v1\/account$/, maxBody: 0, auth: "sensitive",
-    handle: ({ env }, _b, caller) => deleteAccount(env, signed(caller)),
+    handle: ({ env }, _b, caller) => deleteAccount(env, caller),
   },
   {
     pattern: "DELETE /v1/menus", method: "DELETE", path: /^\/v1\/menus$/, maxBody: 0, auth: "sensitive",
-    handle: ({ env }, _b, caller) => deleteSyncedMenus(env, signed(caller)),
+    handle: ({ env }, _b, caller) => deleteSyncedMenus(env, caller),
   },
   {
     pattern: "POST /v1/account/rotate", method: "POST", path: /^\/v1\/account\/rotate$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => rotateAccount(env, signed(caller), body),
+    handle: ({ env }, body, caller) => rotateAccount(env, caller, body),
   },
   {
     pattern: "GET /v1/menus", method: "GET", path: /^\/v1\/menus$/, maxBody: 0, auth: "signed",
-    handle: ({ env, url }, _b, caller) => listMenus(env, signed(caller), url),
+    handle: ({ env, url }, _b, caller) => listMenus(env, caller, url),
   },
   {
     pattern: "PUT /v1/menus/:id", method: "PUT", path: /^\/v1\/menus\/([^/]+)$/, maxBody: LIMITS.menuBytes, auth: "signed",
-    handle: ({ env, request, params }, body, caller) => putMenu(env, signed(caller), request, params[0] ?? "", body),
+    handle: ({ env, request, params }, body, caller) => putMenu(env, caller, request, params[0] ?? "", body),
   },
   {
     pattern: "DELETE /v1/menus/:id", method: "DELETE", path: /^\/v1\/menus\/([^/]+)$/, maxBody: LIMITS.tombstoneBytes, auth: "signed",
-    handle: ({ env, request, params }, body, caller) => deleteMenu(env, signed(caller), request, params[0] ?? "", body),
+    handle: ({ env, request, params }, body, caller) => deleteMenu(env, caller, request, params[0] ?? "", body),
   },
   {
     pattern: "POST /v1/checkout", method: "POST", path: /^\/v1\/checkout$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => startCheckout(env, signed(caller), body),
+    handle: ({ env }, body, caller) => startCheckout(env, caller, body),
   },
   {
     pattern: "POST /v1/gift/redeem", method: "POST", path: /^\/v1\/gift\/redeem$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => redeemGift(env, signed(caller), body),
+    handle: ({ env }, body, caller) => redeemGift(env, caller, body),
   },
   {
     pattern: "POST /v1/portal", method: "POST", path: /^\/v1\/portal$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, _b, caller) => openPortal(env, signed(caller)),
+    handle: ({ env }, _b, caller) => openPortal(env, caller),
   },
   {
     pattern: "POST /v1/coach", method: "POST", path: /^\/v1\/coach$/, maxBody: COACH_LIMITS.requestBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => handleCoach(env, signed(caller), body),
+    handle: ({ env }, body, caller) => handleCoach(env, caller, body),
   },
   {
     pattern: "POST /v1/stripe/webhook", method: "POST", path: /^\/v1\/stripe\/webhook$/, maxBody: 512 * 1024, auth: "none",
@@ -125,7 +120,7 @@ const ROUTES: Route[] = [
   },
   {
     pattern: "POST /v1/pair", method: "POST", path: /^\/v1\/pair$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => createPairing(env, signed(caller), body),
+    handle: ({ env }, body, caller) => createPairing(env, caller, body),
   },
   {
     pattern: "GET /v1/pair/:id", method: "GET", path: /^\/v1\/pair\/([^/]+)$/, maxBody: 0, auth: "none",
@@ -139,7 +134,7 @@ const ROUTES: Route[] = [
   // Live-sharing boxes (docs/spec/notifications.md §7a).
   {
     pattern: "POST /v1/boxes", method: "POST", path: /^\/v1\/boxes$/, maxBody: LIMITS.jsonBytes, auth: "sensitive",
-    handle: ({ env }, body, caller) => createBox(env, signed(caller), body),
+    handle: ({ env }, body, caller) => createBox(env, caller, body),
   },
   {
     pattern: "POST /v1/boxes/:id/members", method: "POST", path: /^\/v1\/boxes\/([^/]+)\/members$/, maxBody: LIMITS.jsonBytes, auth: "none",
@@ -152,24 +147,24 @@ const ROUTES: Route[] = [
   },
   {
     pattern: "DELETE /v1/boxes/:id/members/me", method: "DELETE", path: /^\/v1\/boxes\/([^/]+)\/members\/me$/, maxBody: 0, auth: "member",
-    handle: ({ env }, _b, _c, member) => leaveBox(env, asMember(member)),
+    handle: ({ env }, _b, member) => leaveBox(env, member),
   },
   {
     pattern: "POST /v1/boxes/:id/invite", method: "POST", path: /^\/v1\/boxes\/([^/]+)\/invite$/, maxBody: LIMITS.jsonBytes, auth: "member",
-    handle: ({ env }, body, _c, member) => newInvite(env, asMember(member), body),
+    handle: ({ env }, body, member) => newInvite(env, member, body),
   },
   {
     pattern: "GET /v1/boxes/:id/copies", method: "GET", path: /^\/v1\/boxes\/([^/]+)\/copies$/, maxBody: 0, auth: "member",
-    handle: ({ env, url }, _b, _c, member) => listCopies(env, asMember(member), url),
+    handle: ({ env, url }, _b, member) => listCopies(env, member, url),
   },
   {
     pattern: "PUT /v1/boxes/:id/copies/:memberId", method: "PUT", path: /^\/v1\/boxes\/([^/]+)\/copies\/([^/]+)$/, maxBody: BOX_LIMITS.copyBytes, auth: "member",
-    handle: ({ env, request, params, background }, body, _c, member) =>
-      putCopy(env, asMember(member), request, params[1] ?? "", body, background),
+    handle: ({ env, request, params, background }, body, member) =>
+      putCopy(env, member, request, params[1] ?? "", body, background),
   },
   {
     pattern: "DELETE /v1/boxes/:id", method: "DELETE", path: /^\/v1\/boxes\/([^/]+)$/, maxBody: 0, auth: "member",
-    handle: ({ env }, _b, _c, member) => deleteBox(env, asMember(member)),
+    handle: ({ env }, _b, member) => deleteBox(env, member),
   },
   // Push: web push, and FCM for the store apps (docs/spec/notifications.md §7b, §7c).
   {
@@ -178,11 +173,11 @@ const ROUTES: Route[] = [
   },
   {
     pattern: "POST /v1/boxes/:id/subscriptions", method: "POST", path: /^\/v1\/boxes\/([^/]+)\/subscriptions$/, maxBody: PUSH_LIMITS.bodyBytes, auth: "member",
-    handle: ({ env }, body, _c, member) => createSubscription(env, asMember(member), body),
+    handle: ({ env }, body, member) => createSubscription(env, member, body),
   },
   {
     pattern: "DELETE /v1/boxes/:id/subscriptions/:subId", method: "DELETE", path: /^\/v1\/boxes\/([^/]+)\/subscriptions\/([^/]+)$/, maxBody: 0, auth: "member",
-    handle: ({ env, params }, _b, _c, member) => deleteSubscription(env, asMember(member), params[1] ?? ""),
+    handle: ({ env, params }, _b, member) => deleteSubscription(env, member, params[1] ?? ""),
   },
 ];
 
@@ -241,20 +236,23 @@ const dispatch = async (
     const { route, params } = match(request.method, url.pathname);
     pattern = route.pattern;
     const body = await readBody(request, route.maxBody);
-    let caller: Caller | null = null;
-    let member: Member | null = null;
-    if (route.auth === "member") {
+    const context: Context = { env, request, url, params, background };
+    let response: Response;
+    if (route.auth === "none") {
+      response = await route.handle(context, body);
+    } else if (route.auth === "member") {
       const boxCaller = await authenticateMember(request, body, params[0] ?? "");
       // NT-52: per member device, in its own key space (member ids and account
       // ids are both key hashes, but of different keys).
       await enforce(env.RL_ACCOUNT, `box:${boxCaller.boxId}:${boxCaller.memberId}`);
-      member = await loadMember(env, boxCaller);
-    } else if (route.auth !== "none") {
-      caller = await authenticate(request, body);
+      const member = await loadMember(env, boxCaller);
+      response = await route.handle(context, body, member);
+    } else {
+      const caller = await authenticate(request, body);
       await enforce(env.RL_ACCOUNT, caller.accountId);
       if (route.auth === "sensitive") await enforce(env.RL_SENSITIVE, caller.accountId);
+      response = await route.handle(context, body, caller);
     }
-    const response = await route.handle({ env, request, url, params, background }, body, caller, member);
     return { response, pattern, code: "" };
   } catch (error) {
     if (error instanceof HttpError) {

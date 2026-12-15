@@ -4,11 +4,8 @@
  * and in sync, and never appear in links.
  */
 
-export const MENU_ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+import { ID_PATTERN, randomBytes, toBase64Url } from "../shared/bytes";
 
-export const newMenuId = (): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
+export const MENU_ID_PATTERN = ID_PATTERN;
+
+export const newMenuId = (): string => toBase64Url(randomBytes(16));

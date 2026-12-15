@@ -29,28 +29,27 @@
  * - `box` must be the box in the request's path.
  */
 
+import {
+  BOX_PROTOCOL,
+  MAX_SKEW_SECONDS,
+  SYNC_PROTOCOL,
+  canonicalBoxRequest,
+  canonicalSyncRequest,
+  idFromPublicKey,
+  parseAuthHeader,
+} from "../../shared/protocol";
 import { ID_PATTERN, fromBase64Url, sha256, toBase64Url, utf8 } from "./bytes";
 import { HttpError } from "./http";
 
-export const PROTOCOL = "menu-sync/v1";
-export const BOX_PROTOCOL = "menu-box/v1";
-export const MAX_SKEW_SECONDS = 300;
+export const PROTOCOL = SYNC_PROTOCOL;
+export { BOX_PROTOCOL, MAX_SKEW_SECONDS, canonicalBoxRequest };
 
-export const accountIdForKey = async (publicKey: Uint8Array): Promise<string> =>
-  toBase64Url((await sha256(publicKey)).slice(0, 16));
+export const accountIdForKey = idFromPublicKey;
 
 /** A box member's id: derived from its key the same way as an account id (NT-12). */
-export const memberIdForKey = accountIdForKey;
+export const memberIdForKey = idFromPublicKey;
 
-const canonicalLines = (label: string, method: string, pathAndQuery: string, ts: number, bodyHash: string): string =>
-  [label, method.toUpperCase(), pathAndQuery, String(ts), bodyHash].join("\n");
-
-export const canonicalRequest = (method: string, pathAndQuery: string, ts: number, bodyHash: string): string =>
-  canonicalLines(PROTOCOL, method, pathAndQuery, ts, bodyHash);
-
-/** The lines a box member signs (§7a): as canonicalRequest, labelled `menu-box/v1`. */
-export const canonicalBoxRequest = (method: string, pathAndQuery: string, ts: number, bodyHash: string): string =>
-  canonicalLines(BOX_PROTOCOL, method, pathAndQuery, ts, bodyHash);
+export const canonicalRequest = canonicalSyncRequest;
 
 export const verifyEd25519 = async (
   publicKey: Uint8Array,
@@ -82,19 +81,6 @@ export type BoxCaller = {
 
 const unauthorized = () => new HttpError(401, "unauthorized");
 
-/** Parses `<scheme> v1 a=b, c=d`. */
-const parseHeader = (header: string | null, scheme: "MenuSync" | "MenuBox"): Record<string, string> | null => {
-  const match = header?.match(new RegExp(`^${scheme} v1 (.+)$`));
-  if (!match?.[1]) return null;
-  const fields: Record<string, string> = {};
-  for (const part of match[1].split(",")) {
-    const eq = part.indexOf("=");
-    if (eq < 0) return null;
-    fields[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
-  }
-  return fields;
-};
-
 /**
  * Checks `ts`, `key` and `sig` from a parsed header against the request, for
  * `id` (the account or box the header names). Returns the key, the id it
@@ -123,7 +109,7 @@ const verifySigned = async (
 
 /** Verifies the request's signature over `body`; returns the caller or throws 401. */
 export const authenticate = async (request: Request, body: Uint8Array, nowMs = Date.now()): Promise<Caller> => {
-  const fields = parseHeader(request.headers.get("authorization"), "MenuSync");
+  const fields = parseAuthHeader(request.headers.get("authorization"), "MenuSync");
   if (!fields) throw unauthorized();
   const { publicKey, keyId, ts } = await verifySigned(request, body, fields, fields.account, canonicalRequest, nowMs);
   if (keyId !== fields.account) throw unauthorized();
@@ -143,7 +129,7 @@ export const authenticateMember = async (
   nowMs = Date.now()
 ): Promise<BoxCaller> => {
   if (!ID_PATTERN.test(pathBoxId)) throw new HttpError(400, "bad_request");
-  const fields = parseHeader(request.headers.get("authorization"), "MenuBox");
+  const fields = parseAuthHeader(request.headers.get("authorization"), "MenuBox");
   if (!fields) throw unauthorized();
   const { publicKey, keyId, ts } = await verifySigned(request, body, fields, fields.box, canonicalBoxRequest, nowMs);
   if (fields.box !== pathBoxId) throw unauthorized();

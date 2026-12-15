@@ -1,3 +1,5 @@
+import { BOX_WIRE_LIMITS, SYNC_WIRE_LIMITS } from "../../shared/protocol";
+
 /** Bindings and settings the Worker runs with (wrangler.toml + secrets). */
 export interface Env {
   DB: D1Database;
@@ -48,14 +50,7 @@ export interface Env {
 }
 
 /** Quotas per account (SY-23). */
-export const LIMITS = {
-  menus: 500,
-  menuBytes: 64 * 1024,
-  totalBytes: 4 * 1024 * 1024,
-  tombstoneBytes: 4 * 1024,
-  jsonBytes: 4 * 1024,
-  pairingBlobBytes: 1024,
-} as const;
+export const LIMITS = SYNC_WIRE_LIMITS;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -69,14 +64,7 @@ export const TOMBSTONE_TTL_MS = 180 * DAY_MS;
 export const PAIRING_TTL_MS = 10 * 60 * 1000;
 
 /** Live-sharing boxes (docs/spec/notifications.md NT-5, NT-13). */
-export const BOX_LIMITS = {
-  /** Member devices per box, the host's included. */
-  members: 16,
-  /** Boxes hosted per supporter account. */
-  boxes: 50,
-  /** Largest copy, in bytes. */
-  copyBytes: 256 * 1024,
-} as const;
+export const BOX_LIMITS = BOX_WIRE_LIMITS;
 
 /** How long an invite (join secret) works (NT-13). */
 export const INVITE_TTL_MS = 7 * DAY_MS;

@@ -1,4 +1,6 @@
-/** Responses, errors and size-limited body reading. */
+/** Responses, errors, size-limited body reading and common request parsers. */
+
+import { type Bytes, ID_PATTERN, fromBase64Url } from "./bytes";
 
 /** An error that becomes a JSON response: `{ "error": code, ...extra }`. */
 export class HttpError extends Error {
@@ -67,4 +69,29 @@ export const parseJson = (body: Uint8Array): Record<string, unknown> => {
     // fall through
   }
   throw new HttpError(400, "bad_request");
+};
+
+/** Validates a 22-character base64url id, or throws 400 with `code`. */
+export const requireId = (id: string, code = "bad_request"): string => {
+  if (!ID_PATTERN.test(id)) throw new HttpError(400, code);
+  return id;
+};
+
+/** Decodes a base64url field that must be exactly 32 bytes (Ed25519 keys, SHA-256 hashes). */
+export const parseBytes32 = (value: unknown): Bytes | null => {
+  const bytes = typeof value === "string" ? fromBase64Url(value) : null;
+  return bytes?.length === 32 ? bytes : null;
+};
+
+/** Parses `If-Match: "3"` (or `3`). */
+export const parseIfMatch = (header: string | null): number | null => {
+  const match = header?.trim().match(/^"?(\d{1,12})"?$/);
+  return match?.[1] ? Number(match[1]) : null;
+};
+
+/** Parses `?since=<seq>` (defaults to 0), or throws 400. */
+export const parseSinceParam = (url: URL): number => {
+  const sinceText = url.searchParams.get("since") ?? "0";
+  if (!/^\d{1,15}$/.test(sinceText)) throw new HttpError(400, "bad_request");
+  return Number(sinceText);
 };
