@@ -7,11 +7,12 @@
  * AI assistant without changing the page.
  */
 
+import { hashString } from "./lib/hash";
 import { RelationshipMenuItemValue } from "./model/menu";
 import { MenuComparison } from "./model/compare";
-import { answerGap, flattenComparison, GroupedItem } from "./compare-insights";
-import { BUCKETS, Bucket, bucketOf } from "./compare-focus";
-import { itemId } from "./data-comparer";
+import { answerGap, flattenComparison, GroupedItem } from "./compare/compare-insights";
+import { BUCKETS, Bucket, bucketOf } from "./compare/compare-focus";
+import { itemId } from "./compare/data-comparer";
 import { loadSavedGuide, SavedCoachGuide } from "./coach";
 
 /**
@@ -110,15 +111,7 @@ export const GROUND_RULES = [
   "Anyone can pause or skip a topic. Nothing has to be decided today.",
 ];
 
-/** Small, stable string hash (FNV-1a), used to pick prompts and key records. */
-export const hashString = (text: string): number => {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h;
-};
+export { hashString };
 
 /** `count` prompts for a topic, chosen deterministically from its key. */
 export const promptsFor = (kind: TopicKind, key: string, count = 3, bucket?: Bucket): string[] => {

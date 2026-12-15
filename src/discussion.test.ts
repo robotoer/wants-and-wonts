@@ -1,4 +1,4 @@
-import { compareMenus } from "./data-comparer";
+import { compareMenus } from "./compare/data-comparer";
 import {
   agendaFor,
   buildAgenda,

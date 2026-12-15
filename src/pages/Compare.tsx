@@ -20,13 +20,13 @@ import {
   FOCUS_FILTERS,
   FocusFilter,
   matchesFocusFilter,
-} from "../compare-focus";
+} from "../compare/compare-focus";
 import {
   byDifferenceBands,
   compareInsights,
   flattenComparison,
   matchesQuery,
-} from "../compare-insights";
+} from "../compare/compare-insights";
 import { buildAgenda } from "../discussion";
 import { CompareOverview } from "../components/CompareOverview";
 import { platform } from "../platform";

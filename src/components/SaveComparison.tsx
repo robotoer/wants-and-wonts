@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { decodeCompareSlug, normalizeCompareEntry } from "../compare-slug";
+import { decodeCompareSlug, normalizeCompareEntry } from "../links/compare-slug";
 import { adoptOldDiscussion, findConversation, newConversation, saveConversation } from "../conversation";
 import { platform } from "../platform";
 import { track } from "../analytics";

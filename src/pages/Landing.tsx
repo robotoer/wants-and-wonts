@@ -3,14 +3,14 @@
  * works and what its links are for.
  */
 
-import { ANSWER_CHOICES } from "../answer-choices";
+import { ANSWER_CHOICES } from "../menu/answer-choices";
 import { Link } from "react-router-dom";
 import "./Landing.css";
-import { MENU_TEMPLATES } from "../templates";
+import { MENU_TEMPLATES } from "../menu/templates";
 import { LandingButton, track } from "../analytics";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { platform } from "../platform";
-import { ZONES, Zone } from "../compare-focus";
+import { ZONES, Zone } from "../compare/compare-focus";
 import { OUTCOMES, Outcome } from "../discussion";
 
 /** Analytics: which landing page button was used. */

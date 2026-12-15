@@ -19,9 +19,9 @@
  */
 
 import { sha256, toBase64Url, utf8 } from "../../shared/bytes";
-import { recoverIpfsMenus } from "../ipfs-recovery";
-import { newMenuId } from "../menu-id";
-import { KeyValueStore, migrateLegacyMenus, readStoredMenus } from "../menu-store";
+import { recoverIpfsMenus } from "../storage/ipfs-recovery";
+import { newMenuId } from "../menu/menu-id";
+import { KeyValueStore, migrateLegacyMenus, readStoredMenus } from "../storage/menu-store";
 import { HandoffMenu, MAX_PART_LENGTH, encodeHandoffRequest, parseHandoffReply } from "./format";
 
 export const SENT_KEY = "handoff:sent";

@@ -5,8 +5,8 @@
  * the network or keys. The rest (runtime.ts) loads later (lazy.ts).
  */
 
-import type { KeyValueStore, SavedMenu } from "../menu-store";
-import { readStoredMenus } from "../menu-store";
+import type { KeyValueStore, SavedMenu } from "../storage/menu-store";
+import { readStoredMenus } from "../storage/menu-store";
 import type { SyncAccount, SyncNotice, SyncState } from "./context";
 import {
   PartialWriteError,

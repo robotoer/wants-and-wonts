@@ -1,12 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { encodeData } from "../data-encoder";
+import { encodeData } from "../links/data-encoder";
 import { encodeHandoffRequest } from "../handoff/format";
 import { captureImportFragment } from "../handoff/receive";
 import { StorageProvider } from "../providers/Storage";
-import type { Storage } from "../storage";
-import { createLocalStorage } from "../storage";
+import type { Storage } from "../storage/storage";
+import { createLocalStorage } from "../storage/storage";
 import { ImportPage } from "./Import";
 
 /** /import (spec HO-4, HO-5): saves what arrived, then goes back to the old address. */

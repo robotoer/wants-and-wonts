@@ -1,4 +1,4 @@
-import { KeyValueStore, menuKey } from "../menu-store";
+import { KeyValueStore, menuKey } from "../storage/menu-store";
 import { encodeHandoffReply, parseHandoffRequest } from "./format";
 import { MAX_PARTS, SENT_KEY, VISIT_KEY, collectMenus, fallbackUrl, nextPart, runHandoff } from "./send";
 

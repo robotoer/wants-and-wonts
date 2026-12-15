@@ -1,5 +1,5 @@
-import { ANSWER_CHOICES } from "./answer-choices";
-import { MENU_TEMPLATES } from "./templates";
+import { ANSWER_CHOICES } from "./menu/answer-choices";
+import { MENU_TEMPLATES } from "./menu/templates";
 
 /**
  * Guide pages that show a template's items word for word. Each names its template

@@ -43,7 +43,7 @@ import {
   updateSettings,
   updateTopic,
 } from "../conversation";
-import { isVagueItem } from "../menu-specificity";
+import { isVagueItem } from "../menu/menu-specificity";
 import { tipFor, tipsIn } from "../conversation-tips";
 import { AreaPanel, Comments, DictationHint, TipCard, TipsPanel, WhoAmI } from "../components/ConversationParts";
 import { LivePanel } from "../live/LivePanel";

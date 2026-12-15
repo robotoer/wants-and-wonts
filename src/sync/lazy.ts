@@ -12,8 +12,8 @@ import { createLocalSync, readSyncState } from "./hooks";
 import { syncIsOn } from "./local-store";
 import type { MergeContext } from "./merge";
 import type { RuntimeOptions, SyncRuntime } from "./runtime";
-import type { KeyValueStore } from "../menu-store";
-import { newMenuId } from "../menu-id";
+import type { KeyValueStore } from "../storage/menu-store";
+import { newMenuId } from "../menu/menu-id";
 
 /** How long after start to fetch the runtime when sync is off. */
 const IDLE_LOAD_MS = 3_000;

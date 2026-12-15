@@ -4,7 +4,7 @@
  * Group order = Object.keys order; an item is compared by (text, answer).
  */
 import fc from "fast-check";
-import { applyMenuChange, MenuChange } from "../menu-editing";
+import { applyMenuChange, MenuChange } from "../menu/menu-editing";
 import { RelationshipMenu, RelationshipMenuItem } from "../model/menu";
 import { answerArb, menuArb, textArb } from "./arbitraries";
 

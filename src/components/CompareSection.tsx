@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { decodeCompareSlug, encodeMenuSlug } from "../compare-slug";
+import { decodeCompareSlug, encodeMenuSlug } from "../links/compare-slug";
 import "./CompareSection.css";
 
 /** How many menus one comparison holds (same ceiling as a conversation). */

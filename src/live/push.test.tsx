@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import { newConversation, saveConversation } from "../conversation";
 import { StorageProvider } from "../providers/Storage";
-import { createLocalStorage } from "../storage";
+import { createLocalStorage } from "../storage/storage";
 import { TalkRoute } from "../pages/Talk";
 import { createBoxApi } from "./box-api";
 import { createFakeBoxServer } from "./fake-box-server";

@@ -4,8 +4,8 @@
  * src/answer-cells.ts (LemmaScript); these tests check the app wires them up.
  */
 import fc from "fast-check";
-import { compareMenus, itemId } from "../data-comparer";
-import { countByFilter, filterComparison, itemCategories, COMPARE_FILTERS } from "../compare-filters";
+import { compareMenus, itemId } from "../compare/data-comparer";
+import { countByFilter, filterComparison, itemCategories, COMPARE_FILTERS } from "../compare/compare-filters";
 import { ComparedMenuItemValue } from "../model/compare";
 import { answerArb, menuArb } from "./arbitraries";
 

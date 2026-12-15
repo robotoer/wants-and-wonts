@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import { addComment, listConversations, newConversation, saveConversation, updateTopic } from "../conversation";
 import { ConversationList } from "./ConversationList";
 import { SaveComparison } from "./SaveComparison";

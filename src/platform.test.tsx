@@ -5,9 +5,9 @@ import { ShareDialog } from "./components/ShareDialog";
 import { LandingPage } from "./pages/Landing";
 import { DiscussPage } from "./pages/Discuss";
 import { newConversation } from "./conversation";
-import { encodeMenuSlug } from "./compare-slug";
-import { exportMenus } from "./export-menus";
-import { homeScreenDevice } from "./persistence";
+import { encodeMenuSlug } from "./links/compare-slug";
+import { exportMenus } from "./import-export/export-menus";
+import { homeScreenDevice } from "./storage/persistence";
 
 const IPHONE_SAFARI = {
   userAgent:

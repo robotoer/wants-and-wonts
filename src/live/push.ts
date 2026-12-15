@@ -9,7 +9,7 @@
  */
 
 import { sameBytes, toBase64Url } from "../sync/bytes";
-import { currentBrowser, homeScreenDevice } from "../persistence";
+import { currentBrowser, homeScreenDevice } from "../storage/persistence";
 import { BoxApi, LiveError } from "./box-api";
 import { LiveEntry, LiveStore } from "./live-store";
 import { platform } from "../platform";

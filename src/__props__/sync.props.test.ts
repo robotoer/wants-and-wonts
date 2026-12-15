@@ -12,7 +12,7 @@
  * a device that had seen it.
  */
 import fc from "fast-check";
-import type { SavedMenu } from "../menu-store";
+import type { SavedMenu } from "../storage/menu-store";
 import {
   Engine,
   Reply,

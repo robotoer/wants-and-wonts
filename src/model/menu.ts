@@ -1,3 +1,6 @@
+/** Sort order for saved menus in the Library view. */
+export type LibrarySort = "edited" | "created" | "title";
+
 /**
  * All valid preference values for a relationship menu item, in display/picker order.
  * "soft-no" is a lean-no: not a boundary, but not something they want (spec SV-18).

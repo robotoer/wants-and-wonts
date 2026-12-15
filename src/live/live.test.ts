@@ -1,5 +1,5 @@
 import { IDBFactory } from "fake-indexeddb";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import { addComment, newConversation, updateAreaNotes, updateTopic } from "../conversation";
 import { createBoxApi, LiveError } from "./box-api";
 import {

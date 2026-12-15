@@ -1,9 +1,9 @@
-import { encodeData } from "../data-encoder";
+import { encodeData } from "../links/data-encoder";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LibraryPage } from "./Library";
 import { FakeSyncProvider, fakeAccount, fakeSync } from "../sync/fake-sync";
-import type { TextImport } from "../import-menus";
+import type { TextImport } from "../import-export/import-menus";
 
 // Mock react-random-avatars to avoid rendering SVG complexity in tests
 vi.mock("react-random-avatars", () => ({

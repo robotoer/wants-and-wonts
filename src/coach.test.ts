@@ -1,5 +1,5 @@
 import { COACH_LIMITS, coachFailureText, buildCoachRequest, CoachError, coachPreview, createCoachClient, loadSavedGuide, saveGuide } from "./coach";
-import { compareMenus } from "./data-comparer";
+import { compareMenus } from "./compare/data-comparer";
 import { buildAgenda } from "./discussion";
 
 const agenda = buildAgenda(

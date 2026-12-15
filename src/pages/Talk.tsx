@@ -11,7 +11,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import "./Library.css";
 import { ConversationList } from "../components/ConversationList";
 import { CoachClient } from "../coach";
-import { DecodedCompareSlug, decodeCompareSlug, encodeMenuSlug, normalizeCompareEntry } from "../compare-slug";
+import { DecodedCompareSlug, decodeCompareSlug, encodeMenuSlug, normalizeCompareEntry } from "../links/compare-slug";
 import {
   Conversation,
   adoptOldDiscussion,

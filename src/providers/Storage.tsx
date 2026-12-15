@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Storage, createLocalStorage } from "../storage";
+import { Storage, createLocalStorage } from "../storage/storage";
 import { RelationshipMenuDocument } from "../model/menu";
 import { createDict } from "../lib/dict";
 

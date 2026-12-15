@@ -8,7 +8,7 @@ import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter } from "react-router-dom";
 import { StorageProvider } from "./providers/Storage";
 import { SyncProvider } from "./providers/Sync";
-import { createLocalStorage, Storage } from "./storage";
+import { createLocalStorage, Storage } from "./storage/storage";
 import { createLazySyncRuntime } from "./sync/lazy";
 import { trackError, trackUncaughtErrors, trackWebVital } from "./analytics";
 

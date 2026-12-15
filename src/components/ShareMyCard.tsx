@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../analytics";
-import { CHAMELEON, SHAPESHIFTER, THEME_ANIMALS, THEME_CLASSES, type Theme } from "../insights-content";
+import { CHAMELEON, SHAPESHIFTER, THEME_ANIMALS, THEME_CLASSES, type Theme } from "../insights/insights-content";
 import { platform } from "../platform";
-import { createShareCard, SHARE_CARD_URL } from "../share-card";
+import { createShareCard, SHARE_CARD_URL } from "../insights/share-card";
 
 type Preview = { file: File; url: string };
 

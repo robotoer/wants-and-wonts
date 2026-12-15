@@ -1,7 +1,7 @@
-import { encodeData } from "../data-encoder";
+import { encodeData } from "../links/data-encoder";
 import { RelationshipMenuDocument } from "../model/menu";
-import type { Storage } from "../storage";
-import { createLocalStorage } from "../storage";
+import type { Storage } from "../storage/storage";
+import { createLocalStorage } from "../storage/storage";
 import { encodeHandoffRequest, parseHandoffReply } from "./format";
 import { captureImportFragment, importCaptured, importHandoff } from "./receive";
 

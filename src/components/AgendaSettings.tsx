@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { track } from "../analytics";
-import { BUCKETS, Bucket } from "../compare-focus";
+import { BUCKETS, Bucket } from "../compare/compare-focus";
 import { Conversation, ConversationSettings, MenuNotesView, bucketCounts, settingsOf, updateSettings } from "../conversation";
 import { Topic } from "../discussion";
 

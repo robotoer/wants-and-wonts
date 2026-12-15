@@ -19,14 +19,14 @@ import {
   RelationshipMenuDocument,
 } from "./model/menu";
 import { MenuPage } from "./pages/Menu";
-import { decodeData, encodeData } from "./data-encoder";
+import { decodeData, encodeData } from "./links/data-encoder";
 import { MenuComparison } from "./model/compare";
 import { SavedDocument, useStorage } from "./providers/Storage";
-import { newMenuId } from "./menu-id";
-import { compareMenus } from "./data-comparer";
-import { MenuChange, applyMenuChange } from "./menu-editing";
-import { useAutosave } from "./autosave";
-import { GROUP_TEMPLATES, MENU_TEMPLATES, templateMenu } from "./templates";
+import { newMenuId } from "./menu/menu-id";
+import { compareMenus } from "./compare/data-comparer";
+import { MenuChange, applyMenuChange } from "./menu/menu-editing";
+import { useAutosave } from "./storage/autosave";
+import { GROUP_TEMPLATES, MENU_TEMPLATES, templateMenu } from "./menu/templates";
 import {
   MenuEditKind,
   answeredBucket,
@@ -48,67 +48,31 @@ import { PairPage } from "./pages/Pair";
 import { GiftRoute } from "./pages/Gift";
 import { GIFT_PATH } from "./sync/gift-link";
 import { createCoachClient } from "./coach";
-import { sameMenuContent } from "./storage";
+import { sameMenuContent } from "./storage/storage";
 import { isSupporter, useSync } from "./sync/context";
 import { useSyncRuntime } from "./providers/Sync";
 import { ImportPage } from "./pages/Import";
 import { FeedbackPage } from "./pages/Feedback";
-import { uniqueTitle } from "./menu-titles";
-import { importMenuFile } from "./import-menus";
-import { countByFilter } from "./compare-filters";
+import { uniqueTitle } from "./menu/menu-titles";
+import { importMenuFile } from "./import-export/import-menus";
+import { countByFilter } from "./compare/compare-filters";
 import {
   DecodedCompareSlug,
   decodeCompareSlug,
+  decodeMenuDocument,
   encodeMenuSlug,
   expandCompareEntry,
   sanitizePerson,
   normalizeCompareEntry,
-} from "./compare-slug";
-
-/** Counter for generating unique item IDs within a page session. */
-let _nextItemId = 0;
-const generateItemId = (): string => `item_${++_nextItemId}`;
-
-/** Assigns stable IDs to any menu items that don't already have one. */
-const ensureItemIds = (menu: RelationshipMenu): RelationshipMenu => {
-  const result: RelationshipMenu = Object.create(null);
-  for (const group of Object.keys(menu)) {
-    result[group] = menu[group].map((item) => ({
-      ...item,
-      id: item.id || generateItemId(),
-    }));
-  }
-  return result;
-};
-
-/** Strips `id` fields from every item so encoded data stays backward-compatible. */
-const stripMenuIds = (menu: RelationshipMenu): RelationshipMenu => {
-  const result: RelationshipMenu = Object.create(null);
-  for (const group of Object.keys(menu)) {
-    result[group] = menu[group].map(({ id: _, ...rest }) => rest);
-  }
-  return result;
-};
-
-/** Which kind of structural edit `change` made to `prev`, for analytics (if any). */
-const editKind = (prev: RelationshipMenu, change: MenuChange): MenuEditKind | null => {
-  switch (change.kind) {
-    case "item": {
-      if (!change.value) return "item_deleted";
-      const items = Object.prototype.hasOwnProperty.call(prev, change.group) ? prev[change.group] : [];
-      if (change.itemIndex >= items.length) return "item_added";
-      return "item" in change.value ? "item_edited" : null;
-    }
-    case "group":
-      if (change.oldGroup === undefined) return change.newGroup !== undefined ? "group_added" : null;
-      return change.newGroup === undefined ? "group_deleted" : "group_renamed";
-    case "move-item":
-    case "move-group":
-      return "reordered";
-    default:
-      return null;
-  }
-};
+} from "./links/compare-slug";
+import {
+  editKind,
+  editorDoc,
+  ensureItemIds,
+  generateItemId,
+  sameMenu,
+  stripMenuIds,
+} from "./menu/editor-model";
 
 /**
  * A component that wraps the LibraryPage component and provides the necessary data.
@@ -138,25 +102,6 @@ const WrappedLibraryPage = () => {
       onImportFile={onImportFile}
     />
   );
-};
-
-/** The document the editor saves for this title, menu and person. */
-const editorDoc = (title: string, menu: RelationshipMenu, person: Person): RelationshipMenuDocument => ({
-  title,
-  encoded: encodeData(stripMenuIds(menu)),
-  ...(sanitizePerson(person) ? { person: sanitizePerson(person) } : {}),
-});
-
-/** Whether a stored encoded menu has the same groups, items and answers as `menu`. */
-const sameMenu = (encoded: string, menu: RelationshipMenu): boolean => {
-  try {
-    return (
-      JSON.stringify(stripMenuIds(decodeData(encoded))) ===
-      JSON.stringify(stripMenuIds(menu))
-    );
-  } catch {
-    return false;
-  }
 };
 
 /** The titles of saved menus. */
@@ -318,15 +263,13 @@ const WrappedMenuPage = () => {
         const fromId = openedMenuId.current !== null ? saved[openedMenuId.current] : undefined;
         if (fromId) {
           openedDoc = fromId;
-          opened = decodeCompareSlug(encodeMenuSlug(fromId.title, fromId.encoded, fromId.person));
+          opened = decodeMenuDocument(fromId);
         } else if (raw.includes(":")) {
           opened = decodeCompareSlug(raw);
         } else {
           openedDoc = saved[raw] ?? Object.values(saved).find((d) => d.title === raw);
           notFound = !openedDoc;
-          opened = openedDoc
-            ? decodeCompareSlug(encodeMenuSlug(openedDoc.title, openedDoc.encoded, openedDoc.person))
-            : null;
+          opened = openedDoc ? decodeMenuDocument(openedDoc) : null;
         }
       } catch (e) {
         console.error("Failed to open menu link:", e);
@@ -456,7 +399,7 @@ const WrappedMenuPage = () => {
       committed.current === null ||
       !sameMenuContent(committed.current, shown);
     if (unsaved) return;
-    const decoded = decodeCompareSlug(encodeMenuSlug(openDoc.title, openDoc.encoded, openDoc.person));
+    const decoded = decodeMenuDocument(openDoc);
     if (!decoded) return;
     revision.current = openDoc.revision;
     committed.current = openDoc;

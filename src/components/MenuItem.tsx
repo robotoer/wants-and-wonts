@@ -2,7 +2,7 @@ import "./MenuItem.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { RelationshipMenuItem, RelationshipMenuItemValue } from "../model/menu";
 import { MoveButtons, MoveControls } from "./MoveButtons";
-import { SPECIFICITY_HINT, isVagueItem } from "../menu-specificity";
+import { SPECIFICITY_HINT, isVagueItem } from "../menu/menu-specificity";
 
 /**
  * The text of a menu item: a one-row textarea that grows to fit, so long items

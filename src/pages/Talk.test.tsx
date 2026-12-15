@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import {
   addComment,
   conversationLink,
@@ -11,9 +11,9 @@ import {
   updateTopic,
 } from "../conversation";
 import { discussionKey } from "../discussion";
-import { decodeCompareSlug } from "../compare-slug";
+import { decodeCompareSlug } from "../links/compare-slug";
 import { StorageProvider } from "../providers/Storage";
-import { createLocalStorage } from "../storage";
+import { createLocalStorage } from "../storage/storage";
 import { TalkRoute } from "./Talk";
 
 const ana = encodeMenuSlug("Ana's", { G: [{ item: "Kissing", value: "must-have" }, { item: "Kids", value: "must-have" }] }, { name: "Ana" });

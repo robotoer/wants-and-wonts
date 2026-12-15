@@ -11,8 +11,8 @@
  */
 
 import { track as trackEvent } from "../analytics";
-import type { KeyValueStore } from "../menu-store";
-import { newMenuId } from "../menu-id";
+import type { KeyValueStore } from "../storage/menu-store";
+import { newMenuId } from "../menu/menu-id";
 import { ApiError, ApiOptions, SyncApi, createApi, parseAccount, readPairing } from "./api";
 import {
   CheckoutPlan,

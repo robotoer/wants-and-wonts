@@ -10,14 +10,14 @@
  * the "async" part. Pure functions; the pages do the saving.
  */
 
-import { decodeData, encodeData } from "./data-encoder";
-import { DecodedCompareSlug, decodeCompareSlug, normalizeCompareEntry } from "./compare-slug";
-import { compareMenus } from "./data-comparer";
+import { decodeData, encodeData } from "./links/data-encoder";
+import { DecodedCompareSlug, decodeCompareSlug, normalizeCompareEntry } from "./links/compare-slug";
+import { compareMenus } from "./compare/data-comparer";
 import { AgendaOptions, agendaFor, DEFAULT_AGENDA, discussionKey, hashString, OUTCOMES, Outcome, Topic, TOPIC_KINDS } from "./discussion";
-import { BUCKETS, Bucket, bucketOf } from "./compare-focus";
+import { BUCKETS, Bucket, bucketOf } from "./compare/compare-focus";
 import { loadSavedGuide, SavedCoachGuide } from "./coach";
-import { newMenuId, MENU_ID_PATTERN } from "./menu-id";
-import { compareInsights, GroupSummary } from "./compare-insights";
+import { newMenuId, MENU_ID_PATTERN } from "./menu/menu-id";
+import { compareInsights, GroupSummary } from "./compare/compare-insights";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "./model/compare";
 import { canonicalJson, createDict } from "./lib/dict";
 

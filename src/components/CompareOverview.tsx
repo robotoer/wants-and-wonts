@@ -1,8 +1,8 @@
 import "./CompareOverview.css";
 import { ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
-import { ZONES, Zone } from "../compare-focus";
-import { GroupedItem, Insights } from "../compare-insights";
+import { ZONES, Zone } from "../compare/compare-focus";
+import { GroupedItem, Insights } from "../compare/compare-insights";
 import { AnswerList, Swatch } from "./MenuItemCompare";
 import { ComparedMenuItemValue } from "../model/compare";
 

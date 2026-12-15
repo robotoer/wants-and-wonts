@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { TalkTriage, triageOrder } from "./TalkTriage";
-import { encodeMenuSlug } from "../compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import { Conversation, conversationAgenda, newConversation } from "../conversation";
 import { Topic } from "../discussion";
 

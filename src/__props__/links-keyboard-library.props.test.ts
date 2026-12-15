@@ -3,11 +3,11 @@
  * library (§5). Each `it` names the rule it checks.
  */
 import fc from "fast-check";
-import { decodeCompareSlug, encodeMenuSlug, expandCompareEntry, sanitizePerson } from "../compare-slug";
-import { decodeData, encodeData } from "../data-encoder";
-import { resolveKey, KeyInput } from "../keyboard";
-import { latestByTitle, LocalMenuEntry } from "../storage";
-import { matchesSearch, sortMenus } from "../library-info";
+import { decodeCompareSlug, encodeMenuSlug, expandCompareEntry, sanitizePerson } from "../links/compare-slug";
+import { decodeData, encodeData } from "../links/data-encoder";
+import { resolveKey, KeyInput } from "../menu/keyboard";
+import { latestByTitle, LocalMenuEntry } from "../storage/storage";
+import { matchesSearch, sortMenus } from "../menu/library-info";
 import { RelationshipMenu } from "../model/menu";
 import { answerArb, menuArb, textArb } from "./arbitraries";
 

@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { MenuPage } from "./Menu";
 import { Person, RelationshipMenu } from "../model/menu";
-import { applyMenuChange } from "../menu-editing";
-import { MENU_TEMPLATES, templateMenu } from "../templates";
+import { applyMenuChange } from "../menu/menu-editing";
+import { MENU_TEMPLATES, templateMenu } from "../menu/templates";
 
 let ids = 0;
 

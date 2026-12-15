@@ -7,7 +7,7 @@ import type { MockInstance } from "vitest";
  */
 import { act, renderHook } from "@testing-library/react";
 import fc from "fast-check";
-import { AUTOSAVE_DELAY_MS, SaveState, useAutosave } from "../autosave";
+import { AUTOSAVE_DELAY_MS, SaveState, useAutosave } from "../storage/autosave";
 import { RelationshipMenuDocument } from "../model/menu";
 
 // ---- documents: 2 titles x 3 versions, one object per value (like a memo) ----

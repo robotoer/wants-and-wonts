@@ -1,4 +1,4 @@
-import { encodeMenuSlug } from "./compare-slug";
+import { encodeMenuSlug } from "./links/compare-slug";
 import {
   CONVERSATION_LIMITS,
   addComment,

@@ -3,8 +3,8 @@
  * runtime, and they sync through an in-memory server that speaks the real wire
  * protocol and checks signatures (fake-server.ts).
  */
-import type { KeyValueStore, SavedMenu } from "../menu-store";
-import { menuKey, parseStoredMenu, readStoredMenus, writeStoredMenu } from "../menu-store";
+import type { KeyValueStore, SavedMenu } from "../storage/menu-store";
+import { menuKey, parseStoredMenu, readStoredMenus, writeStoredMenu } from "../storage/menu-store";
 import { deriveKeys } from "./keys";
 import { createFakeServer, FakeServer } from "./fake-server";
 import { readSecret, readState, writeSecret, SYNC_KEY } from "./local-store";

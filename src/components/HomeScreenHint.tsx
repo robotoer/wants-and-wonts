@@ -7,7 +7,7 @@ import {
   dismissHomeScreenHint,
   homeScreenDevice,
   homeScreenHintDismissed,
-} from "../persistence";
+} from "../storage/persistence";
 
 /**
  * A quiet tip, shown only in Safari on an iPhone or iPad (not in a Home Screen app),
