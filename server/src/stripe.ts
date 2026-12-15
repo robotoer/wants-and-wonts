@@ -63,18 +63,19 @@ export type StripeSubscription = {
   items: { data: { current_period_end?: number; price: { id: string; lookup_key: string | null } }[] };
 };
 
-/** Prices by lookup key, cached per isolate for 10 minutes (SY-60). */
+/** Prices by Stripe key + lookup key, cached per isolate for 10 minutes (SY-60). */
 const priceCache = new Map<string, { price: StripePrice; at: number }>();
 export const clearPriceCache = () => priceCache.clear();
 
 export const priceForLookupKey = async (env: Env, lookupKey: string): Promise<StripePrice> => {
-  const cached = priceCache.get(lookupKey);
+  const cacheKey = `${env.STRIPE_SECRET_KEY ?? ""}\u0000${lookupKey}`;
+  const cached = priceCache.get(cacheKey);
   if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.price;
   const query = `lookup_keys[0]=${encodeURIComponent(lookupKey)}&active=true&limit=1`;
   const list = await stripe<{ data: StripePrice[] }>(env, "GET", `/v1/prices?${query}`);
   const price = list.data[0];
   if (!price) throw new HttpError(503, "billing_unavailable");
-  priceCache.set(lookupKey, { price, at: Date.now() });
+  priceCache.set(cacheKey, { price, at: Date.now() });
   return price;
 };
 

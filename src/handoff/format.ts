@@ -12,6 +12,8 @@
  * No dependencies, so the hand-off page stays tiny.
  */
 
+import { ID_PATTERN } from "../../shared/bytes";
+
 /** One menu as it travels. Ids stay behind: the new address gives each its own (SY-20). */
 export type HandoffMenu = {
   title: string;
@@ -36,8 +38,6 @@ export type HandoffReply = { id: string; ok: boolean };
 /** HO-4: the longest request URL sent in one go. A single larger menu travels alone. */
 export const MAX_PART_LENGTH = 32 * 1024;
 
-/** Same shape as menu ids: 128 random bits, base64url. */
-const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 /** Bounds that no real menu comes near; they only keep junk out. */
 const LIMITS = { fragment: 4 * 1024 * 1024, menus: 2000, title: 10_000, encoded: 2 * 1024 * 1024, person: 1000 };

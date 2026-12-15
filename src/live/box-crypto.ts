@@ -5,15 +5,28 @@
  */
 
 import { deflate, inflate } from "pako";
-import { type Bytes, ID_PATTERN, concat, fromBase64Url, fromUtf8, randomBytes, sha256, toBase64Url, utf8 } from "../sync/bytes";
-import { requestPath } from "../sync/sign";
+import {
+  AEAD_OVERHEAD_BYTES,
+  NONCE_BYTES,
+  openAesGcm,
+  padToBlock,
+  sealAesGcm,
+  unpadFromBlock,
+} from "../../shared/block-crypto";
+import {
+  BOX_PROTOCOL,
+  BOX_WIRE_LIMITS,
+  canonicalBoxRequest,
+  idFromPublicKey,
+  requestPath,
+} from "../../shared/protocol";
+import { type Bytes, ID_PATTERN, fromBase64Url, fromUtf8, randomBytes, sha256, toBase64Url, utf8 } from "../sync/bytes";
 import { Conversation, parseConversation } from "../conversation";
 
-export const BOX_PROTOCOL = "menu-box/v1";
+export { BOX_PROTOCOL, NONCE_BYTES };
 export const PAD_BYTES = 4096;
-export const NONCE_BYTES = 12;
 /** Largest copy the server accepts (NT-5). */
-export const MAX_COPY_BYTES = 256 * 1024;
+export const MAX_COPY_BYTES = BOX_WIRE_LIMITS.copyBytes;
 
 /** A new box's id, key K and join secret J (NT-1). */
 export const newBoxSecrets = () => ({
@@ -48,7 +61,7 @@ export const importBoxKey = (raw: Uint8Array) =>
 /** This device's key pair for one box (NT-12). The private key can't be exported. */
 export type DeviceKey = { keys: CryptoKeyPair; publicKey: Bytes; memberId: string };
 
-export const memberIdFor = async (publicKey: Uint8Array) => toBase64Url((await sha256(publicKey)).slice(0, 16));
+export const memberIdFor = idFromPublicKey;
 
 export const newDeviceKey = async (): Promise<DeviceKey> => {
   const generated = (await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"])) as CryptoKeyPair;
@@ -65,20 +78,9 @@ export const copyAad = (boxId: string, memberId: string, version: number): Bytes
 };
 
 /** Length prefix, the bytes, then zeros to the next multiple of 4 KiB. */
-export const padCopy = (plain: Uint8Array): Bytes => {
-  const padded = new Uint8Array(Math.ceil((4 + plain.length) / PAD_BYTES) * PAD_BYTES);
-  new DataView(padded.buffer).setUint32(0, plain.length);
-  padded.set(plain, 4);
-  return padded;
-};
+export const padCopy = (plain: Uint8Array): Bytes => padToBlock(plain, PAD_BYTES);
 
-export const unpadCopy = (padded: Uint8Array): Bytes | null => {
-  if (padded.length < 4 || padded.length % PAD_BYTES !== 0) return null;
-  const length = new DataView(padded.buffer, padded.byteOffset, padded.byteLength).getUint32(0);
-  if (4 + length > padded.length || padded.length !== Math.ceil((4 + length) / PAD_BYTES) * PAD_BYTES) return null;
-  for (let i = 4 + length; i < padded.length; i++) if (padded[i] !== 0) return null;
-  return padded.slice(4, 4 + length);
-};
+export const unpadCopy = (padded: Uint8Array): Bytes | null => unpadFromBlock(padded, PAD_BYTES);
 
 export class CopyTooLargeError extends Error {
   constructor() {
@@ -96,11 +98,7 @@ export const encryptCopy = async (
   conversation: Conversation
 ): Promise<Bytes> => {
   const plain = padCopy(deflate(utf8(JSON.stringify(conversation))));
-  const nonce = randomBytes(NONCE_BYTES);
-  const sealed = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: copyAad(boxId, memberId, version) }, key, plain)
-  );
-  const out = concat(nonce, sealed);
+  const out = await sealAesGcm(key, plain, copyAad(boxId, memberId, version));
   if (out.length > MAX_COPY_BYTES) throw new CopyTooLargeError();
   return out;
 };
@@ -117,14 +115,8 @@ export const decryptCopy = async (
   ciphertext: Uint8Array
 ): Promise<Conversation | null> => {
   try {
-    if (ciphertext.length < NONCE_BYTES + 16) return null;
-    const plain = new Uint8Array(
-      await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: new Uint8Array(ciphertext.slice(0, NONCE_BYTES)), additionalData: copyAad(boxId, memberId, version) },
-        key,
-        new Uint8Array(ciphertext.slice(NONCE_BYTES))
-      )
-    );
+    if (ciphertext.length < AEAD_OVERHEAD_BYTES) return null;
+    const plain = await openAesGcm(key, ciphertext, copyAad(boxId, memberId, version));
     const unpadded = unpadCopy(plain);
     if (!unpadded) return null;
     return parseConversation(JSON.parse(fromUtf8(inflate(unpadded))));
@@ -134,8 +126,7 @@ export const decryptCopy = async (
 };
 
 /** The five signed lines, like sync's (SY-6) with the box label. */
-export const boxCanonicalRequest = (method: string, pathAndQuery: string, ts: number, bodyHash: string) =>
-  [BOX_PROTOCOL, method.toUpperCase(), pathAndQuery, String(ts), bodyHash].join("\n");
+export const boxCanonicalRequest = canonicalBoxRequest;
 
 /** `Authorization: MenuBox v1 box=…, key=…, ts=…, sig=…` for one request (§7a). */
 export const memberAuthorization = async (

@@ -18,9 +18,10 @@
  * account id are ever sent.
  */
 
-import { type Bytes, concat, copyBytes, fromBase64Url, fromHex, sha256, toBase64Url, utf8 } from "./bytes";
+import { SYNC_PROTOCOL, idFromPublicKey } from "../../shared/protocol";
+import { type Bytes, concat, copyBytes, fromBase64Url, fromHex, utf8 } from "./bytes";
 
-export const KDF_SALT = "menu-sync/v1";
+export const KDF_SALT = SYNC_PROTOCOL;
 export const SIGN_INFO = "sign";
 export const ENCRYPT_INFO = "encrypt";
 
@@ -58,8 +59,7 @@ export const hkdf = async (ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, 
 };
 
 /** base64url(first 16 bytes of SHA-256(public key)), exactly as server/src/auth.ts accountIdForKey. */
-export const accountIdForKey = async (publicKey: Uint8Array): Promise<string> =>
-  toBase64Url((await sha256(publicKey)).slice(0, 16));
+export const accountIdForKey = idFromPublicKey;
 
 /**
  * Turns a 32-byte Ed25519 seed into a non-extractable signing key and its public

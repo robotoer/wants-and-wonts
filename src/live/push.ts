@@ -8,7 +8,7 @@
  * first, and the tap only subscribes.
  */
 
-import { toBase64Url } from "../sync/bytes";
+import { sameBytes, toBase64Url } from "../sync/bytes";
 import { currentBrowser, homeScreenDevice } from "../persistence";
 import { BoxApi, LiveError } from "./box-api";
 import { LiveEntry, LiveStore } from "./live-store";
@@ -42,7 +42,7 @@ export const preparePush = async (api: BoxApi, { navigator: nav }: Env = env()):
 };
 
 const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) =>
-  !!a && a.byteLength === b.length && new Uint8Array(a).every((x, i) => x === b[i]);
+  !!a && sameBytes(new Uint8Array(a), b);
 
 /** Subscribes this browser (call straight from the tap), then registers it with the box. */
 export const enablePush = async (
