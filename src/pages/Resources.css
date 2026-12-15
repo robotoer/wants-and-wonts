@@ -223,6 +223,66 @@
   font-size: 0.95em;
 }
 
+/* Blog-post / essay layout elements. */
+.resource-kicker {
+  margin: 0 0 0.75rem;
+  color: var(--c-cyan);
+  font: 0.65rem/1.6 var(--font-pixel);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.resource-article p {
+  line-height: 1.42;
+  margin: 0 0 1.05rem;
+}
+
+.resource-article h3 {
+  max-width: 60ch;
+  margin: 1.75rem 0 0.55rem;
+  color: var(--c-yellow);
+  font-size: clamp(0.75rem, 1.8vw, 0.88rem);
+  line-height: 1.5;
+}
+
+.resource-quote {
+  max-width: 60ch;
+  margin: 1.4rem 0;
+  padding: 1rem 1.15rem;
+  border-inline-start: 4px solid var(--c-cyan);
+  background: var(--c-shade);
+  color: var(--c-white);
+  box-shadow: 4px 4px var(--c-navy);
+}
+
+.resource-quote p {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.25rem, 2.6vw, 1.45rem);
+}
+
+.resource-quote footer {
+  color: var(--c-yellow);
+  font-size: 0.95em;
+}
+
+.resource-quote > :last-child {
+  margin-bottom: 0;
+}
+
+.resource-sources {
+  max-width: 65ch;
+  margin: 1rem 0 0;
+  padding-inline-start: 1.4rem;
+}
+
+.resource-sources li + li {
+  margin-top: 0.65rem;
+}
+
+.resource-sources a {
+  overflow-wrap: anywhere;
+}
+
 .resource-callout {
   max-width: 63ch;
   margin: 1.1rem 0;
@@ -469,10 +529,18 @@
   }
 
   .resource-callout,
+  .resource-quote,
   .resource-table-wrap,
   .resource-answer {
     background: white;
     box-shadow: none;
+  }
+
+  .resource-kicker,
+  .resource-article h3,
+  .resource-quote,
+  .resource-quote footer {
+    color: black;
   }
 
   .resource-table-wrap {

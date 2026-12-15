@@ -131,6 +131,7 @@ export const LandingPage = ({ savedCount = 0 }: { savedCount?: number }) => {
           <a className="button" href="/printable-relationship-menu/">Printable relationship menu</a>
           <a className="button" href="/relationship-anarchy-smorgasbord/">Relationship anarchy smorgasbord</a>
           <a className="button" href="/non-escalator-relationship/">Non-escalator relationships</a>
+          <a className="button" href="/beyond-the-relationship-escalator/">Beyond the escalator (essay)</a>
           <a className="button" href="/define-the-relationship/">Define the relationship</a>
           <a className="button" href="/relationship-boundaries-list/">Relationship boundaries list</a>
           <a className="button" href="/relationship-check-in-questions/">Check-in questions</a>

@@ -9,6 +9,7 @@ export const GUIDE_PAGES = [
   "/printable-relationship-menu/",
   "/relationship-anarchy-smorgasbord/",
   "/non-escalator-relationship/",
+  "/beyond-the-relationship-escalator/",
   "/define-the-relationship/",
   "/relationship-boundaries-list/",
   "/relationship-check-in-questions/",

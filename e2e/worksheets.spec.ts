@@ -109,6 +109,11 @@ for (const guide of [
     start: "Start a non-escalator menu",
   },
   {
+    path: "/beyond-the-relationship-escalator/",
+    heading: "Beyond the relationship escalator: why saying it out loud makes relationships stronger",
+    start: "Try the Off the Escalator menu",
+  },
+  {
     path: "/define-the-relationship/",
     heading: "Define the relationship: what to talk about, and a list to compare first",
     start: "Start a DTR menu",
@@ -146,6 +151,15 @@ for (const guide of [
     await expect(page.locator(".menu-item").first()).toBeVisible();
   });
 }
+
+test("the beyond-the-relationship-escalator essay renders its article, comparison example, and citations", async ({
+  page,
+}) => {
+  await page.goto("/beyond-the-relationship-escalator/");
+  await expect(page.locator("article.resource-article")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Fictional answers from Ren and Casey, two years in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Writings and research behind this piece" })).toBeVisible();
+});
 
 test("the printable relationship menu prints only the menu, from its own button", async ({ page }) => {
   await page.addInitScript(() => {
