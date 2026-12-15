@@ -122,6 +122,7 @@ export const MenuItem = ({
   // Focus the note field only when the user just opened it (not on first render).
   const [focusNote, setFocusNote] = useState(false);
   const showNote = !move && !!onDelete && (noteOpen || !!note);
+  const isBlank = !item.trim();
   const label = item || "this item";
   return (
     <div
@@ -131,7 +132,9 @@ export const MenuItem = ({
       <select
         // "" is "no preference": it must map back to undefined, not be stored as text.
         value={value ?? ""}
-        aria-label={item ? `Preference for ${item}` : "Preference"}
+        disabled={isBlank}
+        aria-label={item.trim() ? `Preference for ${item}` : "Preference"}
+        title={isBlank ? "Type an item first to choose a preference" : undefined}
         onChange={(e) =>
           onChange({
             value: (e.target.value || undefined) as

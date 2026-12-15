@@ -15,7 +15,7 @@ import {
 } from "react";
 import { MenuGroup } from "../components/MenuGroup";
 import { MenuItem } from "../components/MenuItem";
-import { Person, RelationshipMenu } from "../model/menu";
+import { Person, RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
 import { MenuChange } from "../menu-editing";
 import { SaveState } from "../autosave";
 import { KeyAction, PREFERENCE_CYCLE, SEQUENCE_TIMEOUT_MS, resolveKey } from "../keyboard";
@@ -153,42 +153,68 @@ const SaveIndicator = ({ status }: { status?: SaveStatus }) =>
 const PersonFields = ({
   person,
   onChange,
+  defaultOpen = false,
 }: {
   person: Person;
   onChange: (person: Person) => void;
-}) => (
-  <fieldset className="person-fields">
-    <legend>Whose menu is this? (optional)</legend>
-    <label>
-      <span>Your name</span>
-      <input
-        value={person.name ?? ""}
-        maxLength={60}
-        placeholder="e.g. Sam"
-        onChange={(e) => onChange({ ...person, name: e.target.value })}
-      />
-    </label>
-    <label>
-      <span>Pronouns</span>
-      <input
-        value={person.pronouns ?? ""}
-        maxLength={30}
-        placeholder="e.g. they/them"
-        onChange={(e) => onChange({ ...person, pronouns: e.target.value })}
-      />
-    </label>
-    <label className="person-note">
-      <span>Note</span>
-      <input
-        value={person.note ?? ""}
-        maxLength={280}
-        placeholder="Anything to add, like what you're looking for"
-        onChange={(e) => onChange({ ...person, note: e.target.value })}
-      />
-    </label>
-    <p className="person-hint">Included in your menu link, never in the template link.</p>
-  </fieldset>
-);
+  defaultOpen?: boolean;
+}) => {
+  const hasAny = Boolean(person.name?.trim() || person.pronouns?.trim() || person.note?.trim());
+  const [isOpen, setIsOpen] = useState(() => defaultOpen || hasAny);
+  const prevHasAny = useRef(hasAny);
+  useEffect(() => {
+    if (defaultOpen || (hasAny && !prevHasAny.current)) {
+      setIsOpen(true);
+    }
+    prevHasAny.current = hasAny;
+  }, [defaultOpen, hasAny]);
+  const summaryParts = [person.name?.trim(), person.pronouns?.trim()].filter(Boolean);
+  return (
+    <details
+      className="person-disclosure"
+      open={isOpen}
+      onToggle={(e) => setIsOpen(e.currentTarget.open)}
+    >
+      <summary>
+        <span>Whose menu is this?</span>
+        <span className="person-summary-value">
+          {summaryParts.length > 0 ? summaryParts.join(" · ") : "optional"}
+        </span>
+      </summary>
+      <fieldset className="person-fields">
+        <legend className="sr-only">Whose menu is this? (optional)</legend>
+        <label>
+          <span>Your name</span>
+          <input
+            value={person.name ?? ""}
+            maxLength={60}
+            placeholder="e.g. Sam"
+            onChange={(e) => onChange({ ...person, name: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>Pronouns</span>
+          <input
+            value={person.pronouns ?? ""}
+            maxLength={30}
+            placeholder="e.g. they/them"
+            onChange={(e) => onChange({ ...person, pronouns: e.target.value })}
+          />
+        </label>
+        <label className="person-note">
+          <span>Note</span>
+          <input
+            value={person.note ?? ""}
+            maxLength={280}
+            placeholder="Anything to add, like what you're looking for"
+            onChange={(e) => onChange({ ...person, note: e.target.value })}
+          />
+        </label>
+        <p className="person-hint">Included in your menu link, never in the template link.</p>
+      </fieldset>
+    </details>
+  );
+};
 
 /** Counter for keys of the trailing "new item" row, which become the new item's id. */
 let nextPendingItemId = 0;
@@ -214,6 +240,8 @@ export const MenuPage = ({
   saveStatus,
   onUndo,
   onRedo,
+  canUndo = true,
+  canRedo = true,
   notice,
   onDismissNotice,
   person,
@@ -229,6 +257,8 @@ export const MenuPage = ({
   saveStatus?: SaveStatus;
   onUndo?: () => void;
   onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
   notice?: string | null;
   onDismissNotice?: () => void;
   person?: Person;
@@ -236,6 +266,62 @@ export const MenuPage = ({
   onUseTemplate?: (template: MenuTemplate) => void;
 }) => {
   const groupNames = Object.keys(menu);
+  // NV-3: empty menus lead with templates so users aren't overwhelmed by a blank editor.
+  // Once a menu has groups (or the user picks "Blank menu"), stay in the editor even if
+  // the last group is deleted or an initial template is undone, so Undo/Redo stay handy.
+  const [editorStarted, setEditorStarted] = useState(() => groupNames.length > 0);
+  if (groupNames.length > 0 && !editorStarted) {
+    setEditorStarted(true);
+  }
+  const pickingTemplate = groupNames.length === 0 && !!onUseTemplate && !editorStarted;
+
+  // Progress & "Unanswered only" filter state.
+  const allItems = Object.values(menu).flat().filter((i) => i.item.trim().length > 0);
+  const totalItems = allItems.length;
+  const answeredItems = allItems.filter((i) => !!i.value).length;
+  const [unansweredOnly, setUnansweredOnly] = useState(false);
+  const [keptVisibleIds, setKeptVisibleIds] = useState<Set<string>>(() => new Set());
+  const toggleUnansweredOnly = () => {
+    setUnansweredOnly((on) => !on);
+    setKeptVisibleIds(new Set());
+  };
+  const retainIfFiltered = (
+    rowKey: string | undefined,
+    nextValue: RelationshipMenuItemValue | undefined
+  ) => {
+    if (unansweredOnly && nextValue && rowKey) {
+      setKeptVisibleIds((prev) => {
+        if (prev.has(rowKey)) return prev;
+        const next = new Set(prev);
+        next.add(rowKey);
+        return next;
+      });
+    }
+  };
+
+  // Transient undo toast when a group is deleted (ED-3, ED-13).
+  const [deletedGroupNotice, setDeletedGroupNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (deletedGroupNotice === null) return;
+    const timer = setTimeout(() => setDeletedGroupNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [deletedGroupNotice]);
+  const deleteGroup = (group: string) => {
+    onChange({ kind: "group", oldGroup: group });
+    setDeletedGroupNotice(onUndo ? group : null);
+  };
+  const handleEdit = (change: MenuChange) => {
+    setDeletedGroupNotice(null);
+    onChange(change);
+  };
+  const handleUndo = () => {
+    setDeletedGroupNotice(null);
+    onUndo?.();
+  };
+  const handleRedo = () => {
+    setDeletedGroupNotice(null);
+    onRedo?.();
+  };
   // Once a save succeeded: ask the browser to keep storage, and maybe suggest the
   // Home Screen on iPhone/iPad Safari (SV-11, SV-12).
   const { showHomeScreenHint } = useAfterSave(saveStatus);
@@ -318,11 +404,11 @@ export const MenuPage = ({
   /** ED-7 from the ▲▼ buttons: the same moves as Shift+J / Shift+K. */
   const moveItem = (group: string, itemIndex: number, rowKey: string, offset: 1 | -1) => {
     focusAfterRender.current = { rowKey, mode: offset < 0 ? "move-up" : "move-down" };
-    onChange({ kind: "move-item", group, itemIndex, offset });
+    handleEdit({ kind: "move-item", group, itemIndex, offset });
   };
   const moveGroup = (group: string, groupIndex: number, offset: 1 | -1) => {
     focusAfterRender.current = { rowKey: `group-${groupIndex + offset}`, mode: offset < 0 ? "move-up" : "move-down" };
-    onChange({ kind: "move-group", group, offset });
+    handleEdit({ kind: "move-group", group, offset });
   };
 
   useLayoutEffect(() => {
@@ -388,16 +474,18 @@ export const MenuPage = ({
       case "prev-row-input":
         return focusRow(rows[index - 1], "input");
       case "set-preference":
-        if (item && group !== undefined) {
-          onChange({ kind: "item", group, itemIndex, value: { value: action.value } });
+        if (item && group !== undefined && item.item.trim()) {
+          retainIfFiltered(row.dataset.rowKey, action.value);
+          handleEdit({ kind: "item", group, itemIndex, value: { value: action.value } });
         }
         return;
       case "cycle-preference":
-        if (item && group !== undefined) {
+        if (item && group !== undefined && item.item.trim()) {
           const n = PREFERENCE_CYCLE.length;
           const at = PREFERENCE_CYCLE.indexOf(item.value);
           const value = PREFERENCE_CYCLE[(at + action.direction + n) % n];
-          onChange({ kind: "item", group, itemIndex, value: { value } });
+          retainIfFiltered(row.dataset.rowKey, value);
+          handleEdit({ kind: "item", group, itemIndex, value: { value } });
         }
         return;
       case "new-item":
@@ -408,12 +496,12 @@ export const MenuPage = ({
       case "move":
         if (item && group !== undefined) {
           focusAfterRender.current = { rowKey: row.dataset.rowKey!, mode: "row" };
-          onChange({ kind: "move-item", group, itemIndex, offset: action.offset });
+          handleEdit({ kind: "move-item", group, itemIndex, offset: action.offset });
         } else if (kind === "group" && group !== undefined) {
           const to = groupIndex + action.offset;
           if (to >= 0 && to < groupNames.length) {
             focusAfterRender.current = { rowKey: `group-${to}`, mode: "row" };
-            onChange({ kind: "move-group", group, offset: action.offset });
+            handleEdit({ kind: "move-group", group, offset: action.offset });
           }
         }
         return;
@@ -423,13 +511,13 @@ export const MenuPage = ({
           if (neighbour) {
             focusAfterRender.current = { rowKey: neighbour.dataset.rowKey!, mode: "row" };
           }
-          onChange({ kind: "item", group, itemIndex });
+          handleEdit({ kind: "item", group, itemIndex });
         } else if (kind === "group" && group !== undefined) {
           focusAfterRender.current = {
             rowKey: groupIndex < groupNames.length - 1 ? `group-${groupIndex}` : "new-group",
             mode: "row",
           };
-          onChange({ kind: "group", oldGroup: group });
+          deleteGroup(group);
         }
         return;
       case "note": {
@@ -443,13 +531,13 @@ export const MenuPage = ({
       case "make-group":
         if (item && group !== undefined && !makeGroupBlockedReason(item.item)) {
           focusAfterRender.current = { rowKey: `group-${groupIndex + 1}`, mode: "row" };
-          onChange({ kind: "item-to-group", group, itemIndex });
+          handleEdit({ kind: "item-to-group", group, itemIndex });
         }
         return;
       case "undo":
       case "redo":
         focusAfterRender.current = { rowKey: row.dataset.rowKey!, mode: "row", index };
-        return action.type === "undo" ? onUndo?.() : onRedo?.();
+        return action.type === "undo" ? handleUndo() : handleRedo();
       case "help":
         return openHelp();
     }
@@ -481,24 +569,137 @@ export const MenuPage = ({
     e.preventDefault();
     perform(action, row);
   };
+  if (pickingTemplate) {
+    const hasHistory = Boolean((onUndo && canUndo) || (onRedo && canRedo));
+    return (
+      <div className="menu-editor menu-editor-onboarding">
+        {notice && (
+          <div className="menu-notice" role="status">
+            <span>{notice}</span>
+            {onDismissNotice && (
+              <button type="button" onClick={onDismissNotice} aria-label="Dismiss notice">
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+        {showHomeScreenHint && (
+          <div className="menu-tip">
+            <HomeScreenHint hasMenus />
+          </div>
+        )}
+        {hasHistory && (
+          <div className="template-picker-history">
+            {onUndo && (
+              <button
+                type="button"
+                className="menu-undo"
+                disabled={!canUndo}
+                onClick={handleUndo}
+                title="Undo (u / Ctrl+Z)"
+              >
+                Undo
+              </button>
+            )}
+            {onRedo && (
+              <button
+                type="button"
+                className="menu-redo"
+                disabled={!canRedo}
+                onClick={handleRedo}
+                title="Redo (Ctrl+Y)"
+              >
+                Redo
+              </button>
+            )}
+          </div>
+        )}
+        <section className="template-picker" aria-labelledby="template-picker-title">
+          <h1 id="template-picker-title">Pick a starting point</h1>
+          <p className="template-picker-lead">
+            Starting from a template is the easiest way to cover topics people often forget
+            to ask about. You can rename, reorder, add or remove anything afterwards.
+          </p>
+          <div className="template-cards">
+            {MENU_TEMPLATES.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                className={
+                  template.id === "romantic-starter"
+                    ? "template-card template-card-featured"
+                    : "template-card"
+                }
+                onClick={() => {
+                  setDeletedGroupNotice(null);
+                  onUseTemplate(template);
+                }}
+              >
+                {template.id === "romantic-starter" && (
+                  <span className="template-card-badge">Popular starter</span>
+                )}
+                <span className="template-card-name">{template.name}</span>
+                <span className="template-card-description">{template.description}</span>
+                <span className="template-card-count">
+                  {Object.keys(template.groups).length} groups · {templateItemCount(template)}{" "}
+                  items
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="template-blank-row">
+            <button
+              type="button"
+              className="template-card template-card-blank"
+              onClick={() => {
+                track("blank_menu_started");
+                // Typing your own groups and items happens in the full list.
+                if (chosenMode === "quiz") chooseMode("list", false);
+                focusAfterRender.current = { rowKey: "new-group", mode: "input" };
+                setEditorStarted(true);
+              }}
+            >
+              <span className="template-card-name">Blank menu</span>
+              <span className="template-card-description">
+                Start from nothing and type your own groups and items.
+              </span>
+            </button>
+          </div>
+          {platform().kind === "web" && <TemplateSuggestion />}
+        </section>
+      </div>
+    );
+  }
+
+  const hasVisibleUnansweredGroups =
+    !unansweredOnly ||
+    reordering ||
+    groupNames.some((group) =>
+      menu[group].some((it, idx) => !it.value || keptVisibleIds.has(it.id || `index-${idx}`))
+    );
+
   return (
     <div className="menu-editor">
       <h1 className="sr-only">Edit menu</h1>
-      <div className="menu-title-container">
+      <div className="menu-header-top">
         <MenuTitle
           value={title}
           placeholder="Menu title"
           onChange={(e) => onChangeTitle(e.target.value)}
         />
         <SaveIndicator status={saveStatus} />
-        {onUndo && (
-          <button type="button" className="menu-undo" onClick={onUndo} title="Undo (u / Ctrl+Z)">
-            Undo
-          </button>
-        )}
-        {onRedo && (
-          <button type="button" className="menu-redo" onClick={onRedo} title="Redo (Ctrl+Y)">
-            Redo
+      </div>
+      <div className="menu-toolbar">
+        {groupNames.length === 0 && onUseTemplate && (
+          <button
+            type="button"
+            className="menu-back-templates"
+            onClick={() => {
+              setDeletedGroupNotice(null);
+              setEditorStarted(false);
+            }}
+          >
+            ← Browse templates
           </button>
         )}
         {groupNames.length > 0 && (
@@ -511,50 +712,95 @@ export const MenuPage = ({
             </button>
           </div>
         )}
-        {mode === "list" && (
-        <button
-          type="button"
-          className={reordering ? "menu-reorder active" : "menu-reorder"}
-          aria-pressed={reordering}
-          onClick={() => {
-            setReordering((on) => !on);
-            if (!reordering) track("reorder_mode_opened");
-          }}
-          title="Move items and groups up or down (or Shift+J / Shift+K)"
-        >
-          {reordering ? "✓ Done reordering" : "↕ Reorder"}
-        </button>
+        {mode === "list" && totalItems > 0 && (
+          <div className="menu-progress" role="status">
+            <span className="menu-progress-bar" aria-hidden="true">
+              <span style={{ width: `${(answeredItems / totalItems) * 100}%` }} />
+            </span>
+            <span className="menu-progress-text">
+              {answeredItems}/{totalItems} answered
+            </span>
+          </div>
         )}
-        {mode === "list" && (
-        <button
-          type="button"
-          className="keyboard-help-button"
-          onClick={() => openHelp()}
-          aria-keyshortcuts="?"
-        >
-          Keys <kbd>?</kbd>
-        </button>
-        )}
-        {/* In one-at-a-time mode, Compare waits on the last step. */}
-        {mode === "list" && (
-          <Link
-            to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`}
-            className="button menu-compare"
+        {mode === "list" && totalItems > 0 && !reordering && (
+          <button
+            type="button"
+            className={unansweredOnly ? "menu-filter-unanswered active" : "menu-filter-unanswered"}
+            aria-pressed={unansweredOnly}
+            disabled={answeredItems === 0 && !unansweredOnly}
+            onClick={toggleUnansweredOnly}
           >
-            Compare
-          </Link>
+            Unanswered only
+          </button>
         )}
-        <button
-          type="button"
-          className="button-primary menu-share"
-          onClick={() => {
-            track("share_dialog_opened");
-            setShareOpen(true);
-          }}
-          aria-haspopup="dialog"
-        >
-          Share
-        </button>
+        <div className="menu-toolbar-actions">
+          {onUndo && (
+            <button
+              type="button"
+              className="menu-undo"
+              disabled={!canUndo}
+              onClick={handleUndo}
+              title="Undo (u / Ctrl+Z)"
+            >
+              Undo
+            </button>
+          )}
+          {onRedo && (
+            <button
+              type="button"
+              className="menu-redo"
+              disabled={!canRedo}
+              onClick={handleRedo}
+              title="Redo (Ctrl+Y)"
+            >
+              Redo
+            </button>
+          )}
+          {mode === "list" && (
+            <button
+              type="button"
+              className={reordering ? "menu-reorder active" : "menu-reorder"}
+              aria-pressed={reordering}
+              onClick={() => {
+                setReordering((on) => !on);
+                if (!reordering) track("reorder_mode_opened");
+              }}
+              title="Move items and groups up or down (or Shift+J / Shift+K)"
+            >
+              {reordering ? "✓ Done reordering" : "↕ Reorder"}
+            </button>
+          )}
+          {mode === "list" && (
+            <button
+              type="button"
+              className="keyboard-help-button"
+              onClick={() => openHelp()}
+              aria-keyshortcuts="?"
+            >
+              Keys <kbd>?</kbd>
+            </button>
+          )}
+          {/* In one-at-a-time mode, Compare waits on the last step. */}
+          {mode === "list" && (
+            <Link
+              to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`}
+              className="button menu-compare"
+            >
+              Compare
+            </Link>
+          )}
+          <button
+            type="button"
+            className="button-primary menu-share"
+            onClick={() => {
+              track("share_dialog_opened");
+              setShareOpen(true);
+            }}
+            aria-haspopup="dialog"
+          >
+            Share
+          </button>
+        </div>
       </div>
       {shareOpen && (
         <ShareDialog
@@ -588,58 +834,14 @@ export const MenuPage = ({
       )}
 
       {helpOpen && <KeyboardHelp onClose={() => setHelpOpen(false)} />}
-      {groupNames.length === 0 && onUseTemplate && (
-        <section className="template-picker" aria-labelledby="template-picker-title">
-          <h2 id="template-picker-title">Pick a starting point</h2>
-          <p>
-            Each template is a list of topics to answer. Rename, remove or add anything
-            afterwards.
-          </p>
-          <div className="template-cards">
-            {MENU_TEMPLATES.map((template) => (
-              <button
-                key={template.id}
-                type="button"
-                className="template-card"
-                onClick={() => onUseTemplate(template)}
-              >
-                <span className="template-card-name">{template.name}</span>
-                <span className="template-card-description">{template.description}</span>
-                <span className="template-card-count">
-                  {Object.keys(template.groups).length} groups · {templateItemCount(template)}{" "}
-                  items
-                </span>
-              </button>
-            ))}
-            <button
-              type="button"
-              className="template-card template-card-blank"
-              onClick={() => {
-                track("blank_menu_started");
-                // Typing your own groups and items happens in the full list.
-                if (chosenMode === "quiz") chooseMode("list", false);
-                pageRef.current
-                  ?.querySelector<HTMLInputElement>('[data-row-key="new-group"] input')
-                  ?.focus();
-              }}
-            >
-              <span className="template-card-name">Blank menu</span>
-              <span className="template-card-description">
-                Start from nothing and type your own groups and items.
-              </span>
-            </button>
-          </div>
-          {platform().kind === "web" && <TemplateSuggestion />}
-        </section>
-      )}
       {mode === "quiz" && (
         <MenuQuiz
           menu={menu}
-          onChange={onChange}
+          onChange={handleEdit}
           onShowList={() => chooseMode("list")}
           done={
             <>
-              {onChangePerson && <PersonFields person={person ?? {}} onChange={onChangePerson} />}
+              {onChangePerson && <PersonFields defaultOpen person={person ?? {}} onChange={onChangePerson} />}
               <div className="menu-quiz-done-actions">
                 <button
                   type="button"
@@ -665,6 +867,14 @@ export const MenuPage = ({
       )}
       {mode === "list" && (
       <>
+      {unansweredOnly && !reordering && !hasVisibleUnansweredGroups && (
+        <div className="menu-notice" role="status">
+          <span>Every item is answered!</span>
+          <button type="button" onClick={toggleUnansweredOnly}>
+            Show all items
+          </button>
+        </div>
+      )}
       <div className="menu-page" ref={pageRef} onKeyDown={onKeyDown}>
         {/*
           The trailing "new group" and "new item" rows are rendered in the same keyed
@@ -675,7 +885,7 @@ export const MenuPage = ({
         {[...groupNames, null].map((group, groupIndex) => {
           const inputId = `menu-group-input-${groupIndex}`;
           if (group === null) {
-            if (reordering) return null;
+            if (reordering || unansweredOnly) return null;
             return (
               <MenuGroup
                 key={groupIndex}
@@ -690,7 +900,7 @@ export const MenuPage = ({
                     value=""
                     isNew
                     takenNames={groupNames}
-                    onCommit={(newGroup) => onChange({ kind: "group", newGroup })}
+                    onCommit={(newGroup) => handleEdit({ kind: "group", newGroup })}
                   />
                 }
               >
@@ -708,6 +918,14 @@ export const MenuPage = ({
             })),
             { key: pendingId, item: null, itemIndex: items.length },
           ];
+          const visibleRows = rows.filter(({ item, key }) => {
+            if (reordering) return item !== null;
+            if (unansweredOnly) return item === null || !item.value || keptVisibleIds.has(key);
+            return true;
+          });
+          if (unansweredOnly && !reordering && groupNames.length > 1 && visibleRows.every((r) => r.item === null)) {
+            return null;
+          }
           return (
             <MenuGroup
               key={groupIndex}
@@ -723,11 +941,11 @@ export const MenuPage = ({
                   value={group}
                   takenNames={groupNames.filter((name) => name !== group)}
                   onCommit={(newGroup) =>
-                    onChange({ kind: "group", oldGroup: group, newGroup })
+                    handleEdit({ kind: "group", oldGroup: group, newGroup })
                   }
                 />
               }
-              onDelete={() => onChange({ kind: "group", oldGroup: group })}
+              onDelete={() => deleteGroup(group)}
               deleteAriaLabel={`Delete group: ${group}`}
               move={
                 reordering
@@ -739,9 +957,7 @@ export const MenuPage = ({
               }
               moveName={`group "${group}"`}
             >
-              {rows
-                .filter(({ item }) => !reordering || item !== null)
-                .map(({ key, item, itemIndex }) => (
+              {visibleRows.map(({ key, item, itemIndex }) => (
                 <Fragment key={key}>
                   {item === null && <div className="menu-divider" />}
                   <MenuItem
@@ -763,7 +979,7 @@ export const MenuPage = ({
                               rowKey: `group-${groupIndex + 1}`,
                               mode: "row",
                             };
-                            onChange({ kind: "item-to-group", group, itemIndex });
+                            handleEdit({ kind: "item-to-group", group, itemIndex });
                           }
                         : undefined
                     }
@@ -778,12 +994,13 @@ export const MenuPage = ({
                     }
                     onChange={(value) => {
                       if (item) {
-                        onChange({ kind: "item", group, itemIndex, value });
+                        retainIfFiltered(key, value.value);
+                        handleEdit({ kind: "item", group, itemIndex, value });
                         return;
                       }
                       // Adding: the new item takes this row's key as its id.
                       delete pendingItemIds.current[group];
-                      onChange({
+                      handleEdit({
                         kind: "item",
                         group,
                         itemIndex,
@@ -792,7 +1009,7 @@ export const MenuPage = ({
                     }}
                     onDelete={
                       item
-                        ? () => onChange({ kind: "item", group, itemIndex })
+                        ? () => handleEdit({ kind: "item", group, itemIndex })
                         : undefined
                     }
                   />
@@ -810,7 +1027,7 @@ export const MenuPage = ({
             onChange={(e) => {
               const group = GROUP_TEMPLATES.find((g) => g.name === e.target.value);
               if (group) {
-                onChange({ kind: "insert-group", group: group.name, items: group.items });
+                handleEdit({ kind: "insert-group", group: group.name, items: group.items });
               }
             }}
           >
@@ -830,6 +1047,29 @@ export const MenuPage = ({
         </Suspense>
       )}
       </>
+      )}
+      {deletedGroupNotice !== null && onUndo && (
+        <div className="menu-undo-toast" role="status" aria-live="polite">
+          <span>
+            {deletedGroupNotice.trim()
+              ? `Deleted group "${deletedGroupNotice}".`
+              : "Deleted unnamed group."}
+          </span>
+          <button
+            type="button"
+            onClick={handleUndo}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Dismiss undo notice"
+            onClick={() => setDeletedGroupNotice(null)}
+          >
+            ✕
+          </button>
+        </div>
       )}
     </div>
   );

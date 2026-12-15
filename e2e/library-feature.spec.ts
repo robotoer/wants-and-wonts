@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
-import { getShareValues, useFullList } from "./helpers";
+import { getShareValues, startBlankMenu, useFullList } from "./helpers";
 
 // These tests edit the full list on phone-sized screens (ED-24).
 test.beforeEach(async ({ context }) => {
@@ -91,6 +91,7 @@ async function createMenuAndGoToLibrary(
   items: { name: string; value?: string }[]
 ) {
   await page.goto("/menu");
+  await startBlankMenu(page);
   await expect(page.locator("input.menu-title")).toBeVisible({
     timeout: 30000,
   });
@@ -125,6 +126,7 @@ async function createAdditionalMenu(
 ) {
   await page.locator('.create-menu a[href="/menu"]').click();
   await page.waitForURL("**/menu**");
+  await startBlankMenu(page);
   await expect(page.locator("input.menu-title")).toBeVisible({
     timeout: 30000,
   });
@@ -283,7 +285,7 @@ test.describe("Library Feature", () => {
         await page.waitForURL("**/menu**");
 
         expect(page.url()).toContain("/menu");
-        await expect(page.locator("input.menu-title")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "Pick a starting point" })).toBeVisible();
       } finally {
         await context.close();
       }
@@ -405,6 +407,7 @@ test.describe("Library Feature", () => {
       try {
         // Create a menu
         await page.goto("/menu");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 30000,
         });
@@ -528,6 +531,7 @@ test.describe("Library Feature", () => {
 
       try {
         await page.goto("/menu");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 30000,
         });
@@ -622,6 +626,7 @@ test.describe("Library Feature", () => {
 
       try {
         await page.goto("/menu");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 30000,
         });
@@ -663,6 +668,7 @@ test.describe("Library Feature", () => {
 
       try {
         await page.goto("/menu");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 30000,
         });
@@ -759,6 +765,7 @@ test.describe("Library Feature", () => {
 
       try {
         await page.goto("/menu");
+        await startBlankMenu(page);
         await expect(page.locator("input.menu-title")).toBeVisible({
           timeout: 30000,
         });

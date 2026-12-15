@@ -47,6 +47,10 @@
   padding: 0.15rem 0.3rem;
   cursor: pointer;
 }
+.menu-item select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .menu-item select.unknown {
   color: var(--c-ink);
   background: var(--pref-none);
@@ -193,6 +197,6 @@
 .menu-item-hint {
   flex-basis: 100%;
   margin: 0 0 0 2.2rem;
-  font-size: 0.8rem;
-  color: var(--c-ink-soft, #444);
+  font-size: 1rem;
+  color: var(--c-shade);
 }

@@ -8,6 +8,19 @@ export type ShareValues = {
 };
 
 /**
+ * Opens the blank menu editor when `/menu` is showing the template picker (NV-3).
+ */
+export async function startBlankMenu(page: Page): Promise<void> {
+  const blank = page.locator('.template-card-blank');
+  const title = page.locator('input.menu-title');
+  await blank.or(title).first().waitFor({ state: 'visible', timeout: 15000 });
+  if (await blank.isVisible()) {
+    await blank.click();
+    await title.waitFor({ state: 'visible', timeout: 15000 });
+  }
+}
+
+/**
  * Opens the menu page's Share dialog, reads its four values by label, and closes it
  * again (the dialog is modal, so it would otherwise block later clicks).
  */

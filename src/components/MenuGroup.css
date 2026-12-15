@@ -23,6 +23,7 @@
 
 .menu-group-header > *:first-child {
   flex: 1;
+  min-width: 0;
 }
 
 /* Keyboard row cursor on a group title. */
@@ -34,6 +35,8 @@
 
 .menu-group-delete {
   flex: none;
+  width: 36px;
+  height: 36px;
   color: var(--c-slate);
 }
 .menu-group-delete:hover,
@@ -45,5 +48,9 @@
 @media (max-width: 640px) {
   .menu-group {
     padding: 0.5rem;
+  }
+  .menu-group-delete {
+    width: 44px;
+    height: 44px;
   }
 }
