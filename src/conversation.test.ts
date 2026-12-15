@@ -228,3 +228,18 @@ describe("what it means to each person (CV-19)", () => {
     expect(parseConversation(raw)!.topics[key].meanings).toEqual({ "0": "Mine" });
   });
 });
+
+describe("suggestParts check-in ordering (CV-3)", () => {
+  it("places unanswered-only areas after areas with answered topics in both gentle and hardest modes", () => {
+    const agenda = [
+      { key: "open\u0000a", group: "Open Area", item: "A", kind: "check-in" as const, bucket: "open" as const, values: [undefined, undefined], prompts: [] },
+      { key: "answered\u0000b", group: "Answered Area", item: "B", kind: "conflict" as const, bucket: "conflict" as const, values: ["must-have" as const, "off-limits" as const], prompts: [] },
+    ];
+    const gentle = suggestParts(agenda, 1, 1000, () => "p", "gentle");
+    const hardest = suggestParts(agenda, 1, 1000, () => "p", "hardest");
+    expect(gentle[0].title).toBe("Answered Area");
+    expect(gentle[1].title).toBe("Open Area");
+    expect(hardest[0].title).toBe("Answered Area");
+    expect(hardest[1].title).toBe("Open Area");
+  });
+});
