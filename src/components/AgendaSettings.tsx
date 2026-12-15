@@ -5,7 +5,7 @@ import { Conversation, ConversationSettings, MenuNotesView, bucketCounts, settin
 import { Topic } from "../discussion";
 
 /** The order buckets are offered in: what needs a talk first, then what you agree on. */
-const BUCKET_ORDER: Bucket[] = ["conflict", "talk", "open", "degree", "shared-want", "shared-maybe", "shared-no"];
+const BUCKET_ORDER: Bucket[] = ["conflict", "talk", "open", "degree", "shared-want", "shared-maybe", "shared-soft-no", "shared-no"];
 
 const NOTES_VIEWS: { id: MenuNotesView; label: string; hint: string }[] = [
   { id: "show", label: "Show them", hint: "Under each person's answer" },

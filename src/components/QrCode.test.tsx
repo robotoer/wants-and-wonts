@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { QrCode } from "./QrCode";
-import { QrErrorCorrection, encodeQr } from "./qr-encoder";
+import { QrErrorCorrection, encodeQr } from "../lib/qr-encoder";
 
 /**
  * Symbols made by an independent encoder, node-qrcode 1.5.4 (MIT), in byte mode

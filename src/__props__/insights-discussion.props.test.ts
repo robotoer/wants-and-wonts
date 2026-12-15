@@ -74,7 +74,7 @@ describe("where people stand", () => {
           if (g.alignment !== null) expect(g.alignment >= 0 && g.alignment <= 1).toBe(true);
         }
         for (const p of insights.people) {
-          expect(p.mustHave + p.likeToHave + p.maybe + p.offLimits + p.unanswered + p.notOnMenu).toBe(items.length);
+          expect(p.mustHave + p.likeToHave + p.maybe + p.softNo + p.offLimits + p.unanswered + p.notOnMenu).toBe(items.length);
         }
       })
     );
@@ -88,7 +88,7 @@ describe("where people stand", () => {
           const b = bucketOf(item.values);
           expect(b === "conflict").toBe(c.has("conflict"));
           if (b === "open") expect(c.has("unanswered") || c.has("missing")).toBe(true);
-          if (b === "shared-want" || b === "shared-maybe" || b === "shared-no") expect(c.has("agree")).toBe(true);
+          if (b === "shared-want" || b === "shared-maybe" || b === "shared-soft-no" || b === "shared-no") expect(c.has("agree")).toBe(true);
           if (b === "shared-want" || b === "degree") expect(c.has("both-want")).toBe(true);
           if (b === "degree" || b === "talk") expect(c.has("differ")).toBe(true);
           if (b === "talk") expect(c.has("both-want")).toBe(false);

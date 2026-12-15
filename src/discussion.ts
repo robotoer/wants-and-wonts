@@ -7,9 +7,10 @@
  * AI assistant without changing the page.
  */
 
+import { RelationshipMenuItemValue } from "./model/menu";
 import { MenuComparison } from "./model/compare";
 import { answerGap, flattenComparison, GroupedItem } from "./compare-insights";
-import { Bucket, bucketOf } from "./compare-focus";
+import { BUCKETS, Bucket, bucketOf } from "./compare-focus";
 import { itemId } from "./data-comparer";
 import { loadSavedGuide, SavedCoachGuide } from "./coach";
 
@@ -149,7 +150,7 @@ export type AgendaOptions = {
   order: "gentle" | "hardest";
 };
 
-const BUCKET_IDS: Bucket[] = ["conflict", "talk", "open", "degree", "shared-maybe", "shared-want", "shared-no"];
+const BUCKET_IDS = Object.keys(BUCKETS) as Bucket[];
 
 /** The agenda the app has always suggested: every difference, conflict and open item, and two shared wants. */
 export const DEFAULT_AGENDA: AgendaOptions = {
@@ -182,12 +183,13 @@ export const agendaFor = (comparison: MenuComparison, options: AgendaOptions): T
   const groups = [
     wants,
     inBuckets("shared-maybe"),
+    inBuckets("shared-soft-no"),
     inBuckets("shared-no"),
     inBuckets("talk", "degree").sort(byGap),
     inBuckets("conflict").sort(byGap),
     inBuckets("open"),
   ];
-  const ordered = (options.order === "hardest" ? [groups[4], groups[3], groups[5], groups[2], groups[1], groups[0]] : groups).flat();
+  const ordered = (options.order === "hardest" ? [groups[5], groups[4], groups[6], groups[3], groups[2], groups[1], groups[0]] : groups).flat();
   return ordered.map(({ item, bucket }) => {
     const key = topicKey(item.group, item.item);
     const kind = KIND_OF_BUCKET[bucket];
@@ -276,10 +278,11 @@ export const saveDiscussion = (key: string, record: DiscussionRecord) => {
   }
 };
 
-const ANSWER_LABEL: Record<string, string> = {
+const ANSWER_LABEL: Record<RelationshipMenuItemValue, string> = {
   "must-have": "Must have",
   "like-to-have": "Like to have",
   maybe: "Maybe",
+  "soft-no": "Soft no",
   "off-limits": "Off limits",
 };
 

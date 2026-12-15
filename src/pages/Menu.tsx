@@ -33,6 +33,7 @@ import { useNarrow } from "../use-narrow";
 import { track } from "../analytics";
 import { Link } from "react-router-dom";
 import { useAfterSave } from "../persistence";
+import { createDict, hasOwn } from "../lib/dict";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { TemplateSuggestion } from "../components/TemplateSuggestion";
 import { platform } from "../platform";
@@ -329,13 +330,13 @@ export const MenuPage = ({
   const makeGroupBlockedReason = (text: string) => {
     const name = text.trim();
     if (!name) return "Give the item some text first";
-    if (Object.prototype.hasOwnProperty.call(menu, name)) {
+    if (hasOwn(menu, name)) {
       return "There's already a group with this name";
     }
     return undefined;
   };
   // Key (and future id) of each group's "new item" row, by group name.
-  const pendingItemIds = useRef<{ [group: string]: string }>({});
+  const pendingItemIds = useRef<Record<string, string>>(createDict());
   const pendingItemIdFor = (group: string) =>
     (pendingItemIds.current[group] ??= `new_${++nextPendingItemId}`);
 

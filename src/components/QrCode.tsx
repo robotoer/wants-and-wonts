@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { encodeQr } from "./qr-encoder";
+import { encodeQr } from "../lib/qr-encoder";
 
 /** Light modules around the code, as the standard asks, so scanners find its edges. */
 const QUIET_ZONE = 4;

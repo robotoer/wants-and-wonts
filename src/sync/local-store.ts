@@ -19,6 +19,7 @@ import type { SyncAccount, SyncNotice } from "./context";
 import type { Local, MenuSyncState, SyncStates } from "./merge";
 import { Bytes, fromBase64Url, toBase64Url } from "./bytes";
 import { parseAccount } from "./api";
+import { createDict } from "../lib/dict";
 import { KeyValueStore, MENU_KEY_PREFIX, SavedMenu, menuKey, readStoredMenus, writeStoredMenu } from "../menu-store";
 
 export const SYNC_KEY = {
@@ -32,9 +33,6 @@ export const SYNC_KEY = {
 } as const;
 export const SYNC_MENU_PREFIX = "sync:menu:";
 const syncMenuKey = (id: string) => `${SYNC_MENU_PREFIX}${id}`;
-
-/** Plain objects without a prototype, as merge.ts uses. */
-const table = <T>(): { [id: string]: T } => Object.create(null);
 
 const parseJson = (text: string | null): unknown => {
   if (text === null) return undefined;
@@ -159,7 +157,7 @@ export const readState = (kv: KeyValueStore, id: string): MenuSyncState | null =
   parseState(parseJson(kv.getItem(syncMenuKey(id))));
 
 export const readStates = (kv: KeyValueStore): SyncStates => {
-  const states: SyncStates = table();
+  const states: SyncStates = createDict();
   for (const key of keysWithPrefix(kv, SYNC_MENU_PREFIX)) {
     const state = parseState(parseJson(kv.getItem(key)));
     if (state) states[key.slice(SYNC_MENU_PREFIX.length)] = state;
@@ -174,7 +172,7 @@ export const readStates = (kv: KeyValueStore): SyncStates => {
  * device never overwrites them unseen.
  */
 export const readLocal = (kv: KeyValueStore): Local => {
-  const menus: { [id: string]: SavedMenu } = table();
+  const menus: { [id: string]: SavedMenu } = createDict();
   for (const { doc } of readStoredMenus(kv)) menus[doc.id] = doc;
   return { menus, sync: readStates(kv) };
 };

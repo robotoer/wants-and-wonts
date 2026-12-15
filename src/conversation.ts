@@ -18,7 +18,8 @@ import { BUCKETS, Bucket, bucketOf } from "./compare-focus";
 import { loadSavedGuide, SavedCoachGuide } from "./coach";
 import { newMenuId, MENU_ID_PATTERN } from "./menu-id";
 import { compareInsights, GroupSummary } from "./compare-insights";
-import { COMPARE_VALUE_LABELS, compareValueClass } from "./components/MenuItemCompare";
+import { COMPARE_VALUE_LABELS, compareValueClass } from "./model/compare";
+import { canonicalJson, createDict } from "./lib/dict";
 
 // ---- The record ----
 
@@ -128,7 +129,7 @@ export type Conversation = {
   settings?: ConversationSettings;
 };
 
-const dict = <T>(): Record<string, T> => Object.create(null);
+const dict = <T>(): Record<string, T> => createDict<T>();
 
 // ---- Limits (also applied to links from other people, CV-9) ----
 
@@ -352,12 +353,7 @@ const sortParts = (parts: Part[]) => [...parts].sort((a, b) => a.order - b.order
 // ---- Merging two copies (CV-8) ----
 
 /** JSON with keys sorted, so equal values always compare equal (for tie-breaks). */
-export const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_k, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, (v as Record<string, unknown>)[k]]))
-      : v
-  );
+export const canonical = canonicalJson;
 
 /** The later of two values by time; on a tie, a fixed choice so both sides agree. */
 const later = <T extends { updatedAt: number }>(a: T | undefined, b: T | undefined): T | undefined => {
