@@ -147,4 +147,27 @@ describe("agendaFor: what's on the agenda, and in which order (CV-15, CV-17)", (
   it("can put the hardest first, ending on what you share", () => {
     expect(items({ ...DEFAULT_AGENDA, order: "hardest" })).toEqual(["Kids", "Travel", "Cuddling", "Marriage", "Kissing", "Hiking"]);
   });
+
+  it("supports shared-soft-no in agendaFor (both gentle and hardest order) and discussionSummary", () => {
+    const softComparison = compareMenus([
+      { G: [{ item: "Camping", value: "soft-no" }, { item: "Pets", value: "maybe" }, { item: "Smoking", value: "off-limits" }] },
+      { G: [{ item: "Camping", value: "soft-no" }, { item: "Pets", value: "maybe" }, { item: "Smoking", value: "off-limits" }] },
+    ]);
+    const gentle = agendaFor(softComparison, include({ "shared-maybe": true, "shared-soft-no": true, "shared-no": true }));
+    expect(gentle.map((t) => [t.item, t.bucket])).toEqual([
+      ["Pets", "shared-maybe"],
+      ["Camping", "shared-soft-no"],
+      ["Smoking", "shared-no"],
+    ]);
+    const hardest = agendaFor(softComparison, {
+      ...include({ "shared-maybe": true, "shared-soft-no": true, "shared-no": true }),
+      order: "hardest",
+    });
+    expect(hardest.map((t) => t.item)).toEqual(["Smoking", "Camping", "Pets"]);
+
+    const record = emptyRecord(Date.UTC(2026, 10, 25));
+    record.topics[gentle[1].key] = { outcome: "agreed" };
+    const summary = discussionSummary(gentle, record, ["Ana", "Ben"]);
+    expect(summary).toContain("- **Camping** (G). Ana: Soft no; Ben: Soft no");
+  });
 });

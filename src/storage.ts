@@ -15,6 +15,7 @@ import type { LocalMenuEntry } from "./legacy-menu-entries";
 import type { SyncHooks } from "./sync/hooks";
 import { decodeData } from "./data-encoder";
 import { sanitizePerson } from "./compare-slug";
+import { canonicalJson, createDict } from "./lib/dict";
 
 export { latestByTitle, parseLocalMenuEntry } from "./legacy-menu-entries";
 export type { LocalMenuEntry } from "./legacy-menu-entries";
@@ -59,22 +60,14 @@ export const readLocalMenuEntries = (): LocalMenuEntry[] => readLegacyEntries(lo
 
 const storedMenu = (id: string) => parseStoredMenu(menuKey(id), localStorage.getItem(menuKey(id)));
 
-/** JSON with object keys sorted, so the same data in another field order compares equal. */
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, (v as Record<string, unknown>)[k]]))
-      : v
-  );
-
 /** The same groups in the same order (order is part of a menu), with the same items and answers. */
 const sameGroups = (a: unknown, b: unknown): boolean => {
-  if (!a || !b || typeof a !== "object" || typeof b !== "object") return canonical(a) === canonical(b);
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return canonicalJson(a) === canonicalJson(b);
   const [ga, gb] = [Object.keys(a), Object.keys(b)];
   return (
     ga.length === gb.length &&
     ga.every((group, i) => group === gb[i]) &&
-    ga.every((group) => canonical((a as Record<string, unknown>)[group]) === canonical((b as Record<string, unknown>)[group]))
+    ga.every((group) => canonicalJson((a as Record<string, unknown>)[group]) === canonicalJson((b as Record<string, unknown>)[group]))
   );
 };
 
@@ -85,7 +78,7 @@ const sameGroups = (a: unknown, b: unknown): boolean => {
  * don't count.
  */
 export const sameMenuContent = (a: RelationshipMenuDocument, b: RelationshipMenuDocument): boolean => {
-  if (a.title !== b.title || canonical(sanitizePerson(a.person) ?? null) !== canonical(sanitizePerson(b.person) ?? null)) return false;
+  if (a.title !== b.title || canonicalJson(sanitizePerson(a.person) ?? null) !== canonicalJson(sanitizePerson(b.person) ?? null)) return false;
   if (a.encoded === b.encoded) return true;
   try {
     return sameGroups(decodeData(a.encoded), decodeData(b.encoded));
@@ -141,7 +134,7 @@ export const createLocalStorage = ({ sync }: { sync?: SyncHooks } = {}): Storage
     getDocuments: async (id?: string) => {
       await upToDate();
       // No prototype: ids are random, but keep lookups by user-supplied strings safe.
-      const documents: { [id: string]: RelationshipMenuDocument & { id: string } } = Object.create(null);
+      const documents: { [id: string]: RelationshipMenuDocument & { id: string } } = createDict();
       for (const { doc } of readStoredMenus(localStorage)) {
         if (id !== undefined && id !== doc.id) continue;
         const revision = sync?.revisionOf(doc.id) ?? null;

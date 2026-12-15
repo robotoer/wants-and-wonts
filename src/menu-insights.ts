@@ -4,7 +4,6 @@
  * here is sent or stored (IN-1), and the words come from insights-content.ts.
  */
 
-import { ANSWER_RANK } from "./compare-insights";
 import {
   BADGE_IDS,
   BADGE_TEXT,
@@ -16,7 +15,7 @@ import {
   THEME_KEYWORDS,
   Theme,
 } from "./insights-content";
-import { RelationshipMenu, RelationshipMenuItemValue } from "./model/menu";
+import { ANSWER_RANK, RelationshipMenu, RelationshipMenuItemValue } from "./model/menu";
 
 /** Answered items needed before there's an animal (IN-4). */
 export const HATCH_AT = 5;

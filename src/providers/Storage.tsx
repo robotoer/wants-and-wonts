@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Storage, createLocalStorage } from "../storage";
 import { RelationshipMenuDocument } from "../model/menu";
+import { createDict } from "../lib/dict";
 
 export type SavedDocument = RelationshipMenuDocument & { id: string };
 
@@ -13,8 +14,6 @@ type StorageContextType = {
 };
 
 const StorageContext = createContext<StorageContextType | undefined>(undefined);
-
-const copy = <T,>(from: { [id: string]: T }): { [id: string]: T } => Object.assign(Object.create(null), from);
 
 /**
  * Gives the app its menu storage (localStorage unless a `storage` is passed, e.g. in
@@ -72,7 +71,7 @@ export const StorageProvider: React.FC<{
           stored = null;
         }
         setDocuments((prev) => {
-          const next = copy(prev);
+          const next = createDict(prev);
           ids.forEach((id, i) => {
             if (stored) {
               // Read afresh: shown as stored (absent if it was deleted meanwhile).
@@ -92,7 +91,7 @@ export const StorageProvider: React.FC<{
         mutations.current++;
         const { revision: _old, ...stored } = doc;
         setDocuments((prev) => {
-          const next = copy(prev);
+          const next = createDict(prev);
           next[doc.id] = revision === null ? stored : { ...stored, revision };
           return next;
         });
@@ -102,7 +101,7 @@ export const StorageProvider: React.FC<{
         await base.deleteDocument(id);
         mutations.current++;
         setDocuments((prev) => {
-          const next = copy(prev);
+          const next = createDict(prev);
           delete next[id];
           return next;
         });

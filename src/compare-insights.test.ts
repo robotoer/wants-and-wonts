@@ -187,6 +187,18 @@ describe("compareInsights (CP-30..CP-33)", () => {
     expect(empty.focus).toEqual([]);
     expect(empty.people).toHaveLength(2);
   });
+
+  it("counts soft-no separately from off-limits in PersonSummary", () => {
+    const soft = compareInsights(
+      compareMenus([
+        { G: [{ item: "Camping", value: "soft-no" }, { item: "Smoking", value: "off-limits" }] },
+        { G: [{ item: "Camping", value: "soft-no" }, { item: "Smoking", value: "maybe" }] },
+      ]),
+      2
+    );
+    expect(soft.people[0]).toMatchObject({ softNo: 1, offLimits: 1 });
+    expect(soft.people[1]).toMatchObject({ softNo: 1, offLimits: 0, maybe: 1 });
+  });
 });
 
 describe("byDifference, byFocus and matchesQuery", () => {

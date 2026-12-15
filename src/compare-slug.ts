@@ -5,7 +5,7 @@
 
 import { decodeData, encodeData } from "./data-encoder";
 import { sanitizePerson } from "./person";
-import { ITEM_NOTE_LIMIT, Person, RelationshipMenu, RelationshipMenuItemValue } from "./model/menu";
+import { ITEM_NOTE_LIMIT, Person, RelationshipMenu, isMenuItemValue } from "./model/menu";
 
 export type DecodedCompareSlug = {
   title: string;
@@ -70,14 +70,6 @@ export const expandCompareEntry = (raw: string): string[] => {
   return slugs && slugs.length > 1 ? slugs : [raw];
 };
 
-const PREFERENCES: ReadonlySet<string> = new Set<RelationshipMenuItemValue>([
-  "must-have",
-  "like-to-have",
-  "maybe",
-  "soft-no",
-  "off-limits",
-]);
-
 /**
  * Keeps only well-formed groups and items from untrusted decoded data, dropping
  * preference values the app doesn't know. Returns null if the menu isn't an object
@@ -98,7 +90,7 @@ const sanitizeMenu = (menu: unknown): RelationshipMenu | null => {
       .map((item) => {
         const clean: RelationshipMenu[string][number] = {
           item: item.item,
-          value: PREFERENCES.has(item.value) ? item.value : undefined,
+          value: isMenuItemValue(item.value) ? item.value : undefined,
         };
         const note = typeof item.note === "string" ? item.note.trim() : "";
         // Trim again after cutting, so reading the result again changes nothing.

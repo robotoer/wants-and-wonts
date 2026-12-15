@@ -1,13 +1,9 @@
 /** Shared fast-check generators for property tests (spec §11). */
 import fc from "fast-check";
-import { RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
+import { MENU_ITEM_VALUES, RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
+import { createDict, defineProp, hasOwn } from "../lib/dict";
 
-export const answerArb: fc.Arbitrary<RelationshipMenuItemValue> = fc.constantFrom(
-  "must-have",
-  "like-to-have",
-  "maybe",
-  "off-limits"
-);
+export const answerArb: fc.Arbitrary<RelationshipMenuItemValue> = fc.constantFrom(...MENU_ITEM_VALUES);
 
 /** Short texts that collide often (case, spacing) plus awkward JS names. */
 export const textArb = fc.oneof(
@@ -31,10 +27,10 @@ export const itemArb = fc.record(
 export const menuArb: fc.Arbitrary<RelationshipMenu> = fc
   .array(fc.tuple(textArb, fc.array(itemArb, { maxLength: 5 })), { maxLength: 5 })
   .map((pairs) => {
-    const menu: RelationshipMenu = Object.create(null);
+    const menu: RelationshipMenu = createDict();
     for (const [name, items] of pairs) {
-      if (!Object.prototype.hasOwnProperty.call(menu, name)) {
-        Object.defineProperty(menu, name, { value: items, enumerable: true, writable: true, configurable: true });
+      if (!hasOwn(menu, name)) {
+        defineProp(menu, name, items);
       }
     }
     return menu;

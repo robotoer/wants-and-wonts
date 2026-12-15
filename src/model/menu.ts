@@ -1,19 +1,34 @@
 /**
- * Represents the value of a relationship menu item.
- * Possible values include:
- * - "must-have"
- * - "like-to-have"
- * - "maybe"
- * - "soft-no"
- * - "off-limits"
+ * All valid preference values for a relationship menu item, in display/picker order.
+ * "soft-no" is a lean-no: not a boundary, but not something they want (spec SV-18).
  */
-export type RelationshipMenuItemValue =
-  | "must-have"
-  | "like-to-have"
-  | "maybe"
-  /** A lean-no: not a boundary, but not something they want (spec SV-18). */
-  | "soft-no"
-  | "off-limits";
+export const MENU_ITEM_VALUES = [
+  "must-have",
+  "like-to-have",
+  "maybe",
+  "soft-no",
+  "off-limits",
+] as const;
+
+/**
+ * Represents the value of a relationship menu item.
+ */
+export type RelationshipMenuItemValue = (typeof MENU_ITEM_VALUES)[number];
+
+const MENU_ITEM_VALUE_SET: ReadonlySet<string> = new Set(MENU_ITEM_VALUES);
+
+/** Type guard for untrusted input (links, imports, storage). */
+export const isMenuItemValue = (value: unknown): value is RelationshipMenuItemValue =>
+  typeof value === "string" && MENU_ITEM_VALUE_SET.has(value);
+
+/** Answers in order from "no" to "yes", used to score menus and measure answer gaps. */
+export const ANSWER_RANK: Record<RelationshipMenuItemValue, number> = {
+  "off-limits": 0,
+  "soft-no": 1,
+  maybe: 2,
+  "like-to-have": 3,
+  "must-have": 4,
+};
 
 /**
  * Represents a relationship menu item.

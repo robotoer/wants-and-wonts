@@ -8,12 +8,12 @@ import { track } from "../analytics";
 import { Link } from "react-router-dom";
 import { MenuCompareLegend } from "../components/MenuCompareLegend";
 import { MenuGroup } from "../components/MenuGroup";
+import { MenuItemCompare } from "../components/MenuItemCompare";
 import {
   COMPARE_VALUE_GLYPHS,
   COMPARE_VALUE_LABELS,
-  MenuItemCompare,
-} from "../components/MenuItemCompare";
-import { MenuComparison } from "../model/compare";
+  MenuComparison,
+} from "../model/compare";
 import { CompareSection, type LibraryMenu } from "../components/CompareSection";
 import { ReactNode, useMemo, useState } from "react";
 import {

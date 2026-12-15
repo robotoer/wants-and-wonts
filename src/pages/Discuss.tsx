@@ -17,7 +17,7 @@ import { platform } from "../platform";
 import { useNarrow } from "../use-narrow";
 import { flagOn } from "../flags";
 import { TalkTriage } from "../components/TalkTriage";
-import { COMPARE_VALUE_LABELS, compareValueClass } from "../components/MenuItemCompare";
+import { COMPARE_VALUE_LABELS, compareValueClass } from "../model/compare";
 import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../discussion";
 import {
   AREA_PROMPTS,

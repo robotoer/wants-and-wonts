@@ -11,7 +11,7 @@ import {
   MenuComparison,
 } from "./model/compare";
 import { itemCategories } from "./compare-filters";
-import { RelationshipMenuItemValue } from "./model/menu";
+import { ANSWER_RANK, RelationshipMenuItemValue } from "./model/menu";
 import {
   BUCKETS,
   Bucket,
@@ -21,14 +21,7 @@ import {
   zoneOf,
 } from "./compare-focus";
 
-/** Answers in order from "no" to "yes", used to measure how far apart answers are. */
-export const ANSWER_RANK: Record<RelationshipMenuItemValue, number> = {
-  "off-limits": 0,
-  "soft-no": 1,
-  maybe: 2,
-  "like-to-have": 3,
-  "must-have": 4,
-};
+export { ANSWER_RANK };
 
 const isAnswer = (v: ComparedMenuItemValue): v is RelationshipMenuItemValue =>
   typeof v === "string";
@@ -163,6 +156,7 @@ export type PersonSummary = {
   mustHave: number;
   likeToHave: number;
   maybe: number;
+  softNo: number;
   offLimits: number;
   unanswered: number;
   notOnMenu: number;
@@ -293,6 +287,7 @@ export const compareInsights = (
       mustHave: 0,
       likeToHave: 0,
       maybe: 0,
+      softNo: 0,
       offLimits: 0,
       unanswered: 0,
       notOnMenu: 0,
@@ -306,6 +301,7 @@ export const compareInsights = (
       else if (v === "must-have") person.mustHave++;
       else if (v === "like-to-have") person.likeToHave++;
       else if (v === "maybe") person.maybe++;
+      else if (v === "soft-no") person.softNo++;
       else person.offLimits++;
       const others = item.values.filter((_, i) => i !== m);
       if (v === "must-have" && others.some((o) => !wants(o)))

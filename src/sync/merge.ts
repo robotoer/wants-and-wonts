@@ -17,6 +17,7 @@
 import type { SavedMenu } from "../menu-store";
 import type { Person, RelationshipMenuDocument } from "../model/menu";
 import { uniqueTitle } from "../menu-titles";
+import { createDict, hasOwn } from "../lib/dict";
 import { MenuRecord, tombstone } from "./records";
 
 /** Per-menu sync state, kept in `sync:menu:<id>` (spec §5). */
@@ -96,11 +97,6 @@ export const recordVersion = (push: Push) => (push.ifMatch === null ? 1 : push.i
 
 // ---- helpers ---------------------------------------------------------------------
 
-/** Plain objects without a prototype, so ids can't collide with `__proto__` and friends. */
-const table = <T>(from?: { [id: string]: T }): { [id: string]: T } => Object.assign(Object.create(null), from);
-
-const has = (o: object, id: string) => Object.prototype.hasOwnProperty.call(o, id);
-
 const samePerson = (a: Person | undefined, b: Person | undefined) =>
   (a?.name ?? "") === (b?.name ?? "") && (a?.pronouns ?? "") === (b?.pronouns ?? "") && (a?.note ?? "") === (b?.note ?? "");
 
@@ -159,8 +155,8 @@ class Draft {
   unreadable = 0;
 
   constructor(local: Local, readonly ctx: MergeContext) {
-    this.menus = table(local.menus);
-    this.sync = table(local.sync);
+    this.menus = createDict(local.menus);
+    this.sync = createDict(local.sync);
   }
 
   result(): MergeResult {
@@ -177,7 +173,7 @@ class Draft {
   freshId() {
     for (;;) {
       const id = this.ctx.newMenuId();
-      if (!has(this.menus, id) && !has(this.sync, id)) return id;
+      if (!hasOwn(this.menus, id) && !hasOwn(this.sync, id)) return id;
     }
   }
 
@@ -192,7 +188,7 @@ class Draft {
   /** SY-13: a menu that was here before sync knew about it is new to the server. */
   adoptUnsynced() {
     for (const id of Object.keys(this.menus)) {
-      if (!has(this.sync, id)) {
+      if (!hasOwn(this.sync, id)) {
         this.sync[id] = { baseVersion: 0, seenVersion: 0, dirty: true, editId: this.ctx.newEditId(), revision: 0 };
       }
     }
@@ -339,9 +335,9 @@ export const mergeRecords = (local: Local, records: readonly RemoteRecord[], ctx
  * already landed would have shown up in the pull.
  */
 export const dropUnsentDeletes = (local: Local): Local => {
-  const sync = table(local.sync);
+  const sync = createDict(local.sync);
   for (const [id, s] of Object.entries(sync)) {
-    if (s.dirty && s.baseVersion === 0 && s.seenVersion === 0 && !has(local.menus, id)) delete sync[id];
+    if (s.dirty && s.baseVersion === 0 && s.seenVersion === 0 && !hasOwn(local.menus, id)) delete sync[id];
   }
   return { menus: local.menus, sync };
 };
@@ -409,10 +405,10 @@ export const applyLocalSave = (
 
 /** The user deleted a menu here. Its tombstone is pushed later (SY-19). */
 export const applyLocalDelete = (local: Local, id: string, ctx: MergeContext): Local => {
-  if (!has(local.menus, id)) return local;
-  const menus = table(local.menus);
+  if (!hasOwn(local.menus, id)) return local;
+  const menus = createDict(local.menus);
   delete menus[id];
-  const sync = table(local.sync);
+  const sync = createDict(local.sync);
   const state = sync[id];
   if (state) sync[id] = changedHere(state, ctx, state.revision + 1);
   return { menus, sync };
@@ -458,7 +454,7 @@ export const applyPushed = (local: Local, push: Push, version: number): Local =>
   const state = local.sync[push.id];
   if (!state) return local;
   const seen = Math.max(state.seenVersion, version);
-  const sync = table(local.sync);
+  const sync = createDict(local.sync);
   sync[push.id] = { ...state, baseVersion: seen, seenVersion: seen, dirty: state.revision !== push.revision };
   return { menus: local.menus, sync };
 };
@@ -502,7 +498,7 @@ export const applyRejected = (local: Local, push: Push, current: RemoteRecord | 
   const draft = new Draft(local, ctx);
   const state = draft.sync[push.id];
   if (state?.dirty) {
-    if (has(draft.menus, push.id)) draft.moveToFreshId(push.id);
+    if (hasOwn(draft.menus, push.id)) draft.moveToFreshId(push.id);
     else draft.sync[push.id] = { ...state, dirty: false, baseVersion: state.seenVersion };
   }
   return draft.result();

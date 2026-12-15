@@ -3,6 +3,7 @@
  */
 
 import { RelationshipMenu, RelationshipMenuItem } from "./model/menu";
+import { createDict, defineProp, hasOwn } from "./lib/dict";
 
 /**
  * An edit coming from the menu editor.
@@ -56,27 +57,20 @@ export const applyMenuChange = (
 
   if (change.kind === "item-to-group") {
     const { group, itemIndex } = change;
-    if (!Object.prototype.hasOwnProperty.call(menu, group)) return menu;
+    if (!hasOwn(menu, group)) return menu;
     const items = menu[group];
     const item = items[itemIndex];
     if (!item) return menu;
     const name = item.item.trim();
-    if (!name || Object.prototype.hasOwnProperty.call(menu, name)) return menu;
+    if (!name || hasOwn(menu, name)) return menu;
     // No prototype: group names are user text (e.g. "__proto__").
-    const result: RelationshipMenu = Object.create(null);
-    const define = (key: string, value: RelationshipMenu[string]) =>
-      Object.defineProperty(result, key, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
+    const result: RelationshipMenu = createDict();
     for (const key of Object.keys(menu)) {
       if (key === group) {
-        define(key, items.filter((_, index) => index !== itemIndex));
-        define(name, [item]);
+        defineProp(result, key, items.filter((_, index) => index !== itemIndex));
+        defineProp(result, name, [item]);
       } else {
-        define(key, menu[key]);
+        defineProp(result, key, menu[key]);
       }
     }
     return result;
@@ -84,7 +78,7 @@ export const applyMenuChange = (
 
   if (change.kind === "insert-group") {
     if (!change.group.trim()) return menu;
-    const groupExists = Object.prototype.hasOwnProperty.call(menu, change.group);
+    const groupExists = hasOwn(menu, change.group);
     const existing = groupExists ? menu[change.group] : [];
     const have = new Set(existing.map((item) => item.item.trim().toLowerCase()));
     const added: RelationshipMenuItem[] = [];
@@ -95,16 +89,8 @@ export const applyMenuChange = (
       added.push({ item, id: generateId() });
     }
     if (added.length === 0 && groupExists) return menu;
-    const result: RelationshipMenu = Object.create(null);
-    const define = (name: string, value: RelationshipMenu[string]) =>
-      Object.defineProperty(result, name, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    for (const name of Object.keys(menu)) define(name, menu[name]);
-    define(change.group, [...existing, ...added]);
+    const result: RelationshipMenu = createDict(menu);
+    defineProp(result, change.group, [...existing, ...added]);
     return result;
   }
 
@@ -115,8 +101,8 @@ export const applyMenuChange = (
     if (from === -1 || to < 0 || to >= names.length || to === from) return menu;
     names.splice(to, 0, names.splice(from, 1)[0]);
     // No prototype: group names are user text (e.g. "__proto__").
-    const result: RelationshipMenu = Object.create(null);
-    for (const name of names) result[name] = menu[name];
+    const result: RelationshipMenu = createDict();
+    for (const name of names) defineProp(result, name, menu[name]);
     // JS lists integer-like keys ("0", "12") first, so such a move can't take
     // effect (spec KL-1); return the same menu rather than an empty undo step.
     const before = Object.keys(menu);
@@ -138,15 +124,14 @@ export const applyMenuChange = (
 
   if (change.kind === "group") {
     const { oldGroup, newGroup } = change;
-    const exists = (name: string) =>
-      Object.prototype.hasOwnProperty.call(menu, name);
+    const exists = (name: string) => hasOwn(menu, name);
 
     if (oldGroup !== undefined && newGroup === undefined) {
       if (!exists(oldGroup)) return menu;
       // No prototype: group names are user text (e.g. "__proto__").
-      const result: RelationshipMenu = Object.create(null);
+      const result: RelationshipMenu = createDict();
       for (const group of Object.keys(menu)) {
-        if (group !== oldGroup) result[group] = menu[group];
+        if (group !== oldGroup) defineProp(result, group, menu[group]);
       }
       return result;
     }
@@ -156,9 +141,9 @@ export const applyMenuChange = (
         return menu;
       }
       // No prototype: group names are user text (e.g. "__proto__").
-      const result: RelationshipMenu = Object.create(null);
+      const result: RelationshipMenu = createDict();
       for (const group of Object.keys(menu)) {
-        result[group === oldGroup ? newGroup : group] = menu[group];
+        defineProp(result, group === oldGroup ? newGroup : group, menu[group]);
       }
       return result;
     }
@@ -173,7 +158,7 @@ export const applyMenuChange = (
 
   const { group, itemIndex, value } = change;
   // Own properties only: "constructor" etc. must not resolve to Object.prototype.
-  const items = Object.prototype.hasOwnProperty.call(menu, group) ? menu[group] : undefined;
+  const items = hasOwn(menu, group) ? menu[group] : undefined;
   if (!Array.isArray(items)) return menu;
 
   if (value === undefined) {
