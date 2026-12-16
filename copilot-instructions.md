@@ -5,7 +5,7 @@ Wants & Won'ts (formerly Relationship Menu) is a small, local-first React app. R
 ## Stack
 - React 19 + TypeScript, built with **Vite**, tested with **Vitest** + React Testing Library, and **Playwright** for e2e.
 - Yarn 4 (checked in under `.yarn/releases`), Node 26.
-- Menus live in `localStorage` and inside share links (`pako`-compressed JSON, see `src/compare-slug.ts` and `public/llms.txt`). The only backend is the optional, end-to-end encrypted supporter sync (`server/`).
+- Menus live in `localStorage` and inside share links (`pako`-compressed JSON, see `src/links/compare-slug.ts` and `public/llms.txt`). The only backend is the optional, end-to-end encrypted supporter sync (`server/`), sharing wire/crypto primitives in `shared/`.
 - Hosted on one Cloudflare Worker at wantsandwonts.com (`server/wrangler.toml`), which serves the built app and `/v1/*`. The old address, relationship-menu.vercel.app, serves only the hand-off page (`vercel.json`, `handoff/`, `src/handoff/`); see HO-1…HO-10 in `docs/spec/sync.md`. Analytics via GA4, see [`docs/analytics.md`](docs/analytics.md).
 
 ## Commands
@@ -18,12 +18,16 @@ Wants & Won'ts (formerly Relationship Menu) is a small, local-first React app. R
 | `yarn verify` | Formal checks (needs Dafny on your PATH; see `docs/spec/formal/`) |
 
 ## Where things live
-- `src/menu-editing.ts`: every edit to a menu, as one pure function (proved in Dafny).
-- `src/compare-slug.ts`, `data-comparer.ts`, `compare-filters.ts`, `answer-cells.ts`: links, matching and filters (filters proved with LemmaScript).
-- `src/autosave.ts`: debounced, ordered saving (modelled in TLA+). `src/storage.ts`: localStorage.
-- `src/keyboard.ts`: key bindings; the help overlay is generated from the same table.
+- `shared/`: wire protocol constants, byte/base64url codecs, and AES-GCM block crypto shared by browser and Worker.
+- `src/menu/`: `menu-editing.ts` (every edit as one pure function, proved in Dafny), `keyboard.ts` (key bindings & help table), `templates.ts`, `editor-model.ts`, `use-menu-undo.ts`, `library-info.ts`.
+- `src/links/`: `compare-slug.ts` and `data-encoder.ts` (link/slug encoding and decoding).
+- `src/compare/`: `data-comparer.ts`, `compare-filters.ts`, `compare-focus.ts`, `compare-insights.ts`, `answer-cells.ts` (proved with LemmaScript).
+- `src/conversation/`: acyclic guided discussion package (`agenda.ts`, `model.ts`, `parts.ts`, `merge.ts`, `format.ts`, `store.ts`, `coach.ts`, `tips.ts`).
+- `src/storage/`: `autosave.ts` (debounced, ordered saving, modelled in TLA+) and `storage.ts` / `menu-store.ts` (`localStorage`).
+- `src/sync/` & `src/live/`: E2EE supporter sync runtime (`engine.ts`, `merge.ts`, `transport.ts`, `rotation.ts`, `notices.ts`, `runtime.ts`) and live conversation boxes (`useLive.ts`, `useLiveNotify.ts`).
+- `src/import-export/`, `src/insights/`, `src/lib/`, `src/model/`: importers/exporters, creature cards, shared utilities/hooks (`dict.ts`, `async-queue.ts`, `use-modal-dialog.ts`, `use-copy-feedback.ts`), and domain types.
 - `src/analytics.ts`: the only way to send analytics. Events are typed, and parameters are ids, counts and booleans only.
-- `src/pages/`, `src/components/`: UI. `src/__props__/`: fast-check property tests.
+- `src/pages/`, `src/components/`: UI (with `components/menu-editor/`, `components/discuss/`, `components/sync/`). `src/__props__/`: fast-check property tests.
 
 ## Rules that matter
 - **Privacy:** never send menu text, titles, names, notes, search text or links anywhere (analytics, logs, errors). The e2e test `e2e/analytics.spec.ts` checks this.

@@ -55,28 +55,29 @@ The old address, `relationship-menu.vercel.app`, stays on Vercel and serves only
 ### Code layout
 
 ```
+shared/                bytes, wire protocol, and AES-GCM block crypto shared between browser and Worker
 src/
-  App.tsx              routes, and the state/loading/saving around each page
-  pages/               Landing, Menu (editor), Library, Compare, Discuss, Support, Import
-  components/          share dialog, keyboard help, menu rows, compare grid, ...
-  model/               types for menus, items and comparisons
-  menu-editing.ts      pure functions for every edit to a menu (used for undo/redo)
-  keyboard.ts          editor key bindings, also used to render the help dialog
-  autosave.ts          debounced, ordered saving
-  compare-slug.ts      reading and writing menu links/slugs
-  data-comparer.ts     matching items across menus
-  compare-filters.ts   the compare view's filters
-  compare-focus.ts     where people stand on each item (one bucket per item)
-  compare-insights.ts  the overview: what to talk about first, per person, per group
-  discussion.ts        the guided discussion: agenda, prompts, notes, summary
-  templates.ts         template menus and ready-made groups
-  storage.ts           browser storage (localStorage)
+  App.tsx              top-level layout, navigation bar, and route table
+  pages/               Landing, Menu (+ MenuRoute), Library, Compare (+ CompareRoute), Talk, Discuss, Support, SyncSettings, Pair, Gift, Import, Feedback
+  components/          reusable UI plus menu-editor/, discuss/, and sync/ subcomponents
+  providers/           React context providers (browser storage, sync runtime)
+  model/               core types and answer metadata for menus and comparisons
+  lib/                 shared utilities & UI hooks (prototype-free dicts, hashing, QR encoder, async queue, modal & copy hooks)
+  menu/                menu editing (Dafny-proved), templates, keyboard map, quiz, undo hook, library stats
+  links/               deflate/inflate encoder and self-contained menu/compare slug codec
+  compare/             item matching, filters, focus buckets (LemmaScript-proved), comparison insights
+  conversation/        guided discussion agenda, parts, CRDT merge, markdown export, reactive store, AI coach, tips
+  insights/            "Just for fun" creature cards, loot rolls, share card
+  import-export/       text, outline, table, `.rmenu`, `.xlsx`, and `.pdf` importers and JSON exporter
+  storage/             localStorage persistence, debounced autosave (TLA+ modelled), legacy migration
+  sync/                end-to-end encrypted supporter sync (engine, 3-way merge, transport, rotation, notices, runtime)
+  live/                live shared conversation boxes and Web Push / native notifications
   handoff/             moving menus from the old address (hand-off page and /import)
   analytics.ts         the typed analytics events (no menu data)
 e2e/                   Playwright tests
 public/                icons, manifest, llms.txt, robots.txt, sitemap.xml
 handoff/               the old address's hand-off page
-server/                the Cloudflare Worker: serves the app, and the sync API
+server/                the Cloudflare Worker: serves the app, and the sync/live/coach/billing API
 ```
 
 Most logic lives in small pure modules with their own tests, so a change to menu editing, matching, filtering or link parsing can usually be tested without rendering anything.
