@@ -6,7 +6,7 @@
  */
 
 import { Conversation, canonical, mergeConversations } from "../conversation";
-import { hashString } from "../discussion";
+import { hashString } from "../conversation";
 import { BoxApi, LiveError, Notify } from "./box-api";
 import {
   BoxSecrets,

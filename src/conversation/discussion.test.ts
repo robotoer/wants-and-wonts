@@ -1,4 +1,4 @@
-import { compareMenus } from "./compare/data-comparer";
+import { compareMenus } from "../compare/data-comparer";
 import {
   agendaFor,
   buildAgenda,
@@ -11,7 +11,7 @@ import {
   loadDiscussion,
   promptsFor,
   saveDiscussion,
-} from "./discussion";
+} from "./index";
 
 const comparison = compareMenus([
   {

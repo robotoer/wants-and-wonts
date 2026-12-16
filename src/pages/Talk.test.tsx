@@ -10,7 +10,7 @@ import {
   saveConversation,
   updateTopic,
 } from "../conversation";
-import { discussionKey } from "../discussion";
+import { discussionKey } from "../conversation";
 import { decodeCompareSlug } from "../links/compare-slug";
 import { StorageProvider } from "../providers/Storage";
 import { createLocalStorage } from "../storage/storage";

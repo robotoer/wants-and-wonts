@@ -15,7 +15,7 @@ import "./MenuQuiz.css";
 import "./TalkTriage.css";
 import { useState } from "react";
 import { Conversation, TopicEntry, addComment, updateTopic } from "../conversation";
-import { TOPIC_KINDS, Topic, TopicKind } from "../discussion";
+import { TOPIC_KINDS, Topic, TopicKind } from "../conversation";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "./MenuItemCompare";
 
 const PRIORITY: Record<TopicKind, number> = { conflict: 0, explore: 1, "check-in": 2, celebrate: 3 };

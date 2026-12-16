@@ -10,14 +10,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./Library.css";
 import { ConversationList } from "../components/ConversationList";
-import { CoachClient } from "../coach";
-import { DecodedCompareSlug, decodeCompareSlug, encodeMenuSlug, normalizeCompareEntry } from "../links/compare-slug";
+import { CoachClient } from "../conversation/coach";
+import { decodeCompareSlug, normalizeCompareEntry } from "../links/compare-slug";
 import {
   Conversation,
-  adoptOldDiscussion,
   conversationFromLink,
   decodedMenus,
   findConversation,
+  findMenuUpdates,
   loadConversation,
   loadMe,
   loadSeen,
@@ -25,6 +25,7 @@ import {
   mergeConversations,
   mergeNews,
   newConversation,
+  readOldDiscussionInto,
   replaceMenu,
   saveConversation,
   saveMe,
@@ -32,7 +33,7 @@ import {
 } from "../conversation";
 import { useStorage } from "../providers/Storage";
 import { track } from "../analytics";
-import { DiscussPage, MenuUpdate } from "./Discuss";
+import { DiscussPage } from "./Discuss";
 import { BoxSecrets, parseInvite } from "../live/box-crypto";
 import { LiveError } from "../live/box-api";
 import { joinLive } from "../live/live-session";
@@ -51,20 +52,29 @@ type Loaded =
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** Works out which conversation the address is about. */
-const resolve = (hash: string, id: string | null, entries: string[]): Loaded => {
+type ResolveEffect = {
+  save: Conversation;
+  removeOldKey?: string;
+  trackMerge?: { comments: number; notes: number; menus: number };
+};
+
+type ResolvedRoute = {
+  loaded: Loaded;
+  effect?: ResolveEffect;
+};
+
+/** Purely works out which conversation the address is about, deferring storage & analytics side effects to an effect. */
+const resolve = (hash: string, id: string | null, entries: string[]): ResolvedRoute => {
   if (hash.includes("live=")) {
     const invite = parseInvite(hash);
-    return invite ? { kind: "joining", invite } : { kind: "broken" };
+    return { loaded: invite ? { kind: "joining", invite } : { kind: "broken" } };
   }
   if (hash.includes("c=")) {
     const shared = conversationFromLink(hash);
-    if (!shared) return { kind: "broken" };
+    if (!shared) return { loaded: { kind: "broken" } };
     const local = loadConversation(shared.id);
     const merged = local ? mergeConversations(local, shared) : shared;
-    saveConversation(merged);
     const news = local ? mergeNews(local, merged) : null;
-    track("conversation_merged", news ?? { comments: 0, notes: 0, menus: 0 });
     const notice = !local
       ? "This conversation is now saved in this browser. Add your notes and comments, then send it back."
       : news && news.comments + news.notes + news.menus > 0
@@ -76,51 +86,33 @@ const resolve = (hash: string, id: string | null, entries: string[]): Loaded => 
             .filter(Boolean)
             .join(", ")}.`
         : "You already had everything in this link.";
-    return { kind: "ok", conversation: merged, saved: true, notice };
+    return {
+      loaded: { kind: "ok", conversation: merged, saved: true, notice },
+      effect: { save: merged, trackMerge: news ?? { comments: 0, notes: 0, menus: 0 } },
+    };
   }
   if (id) {
     const c = loadConversation(id);
-    return c ? { kind: "ok", conversation: c, saved: true } : { kind: "missing" };
+    return { loaded: c ? { kind: "ok", conversation: c, saved: true } : { kind: "missing" } };
   }
-  if (entries.length === 0) return { kind: "start" };
+  if (entries.length === 0) return { loaded: { kind: "start" } };
   const valid = entries
     .map((e) => normalizeCompareEntry(e))
     .filter((e) => decodeCompareSlug(e) !== null);
-  if (valid.length < 2) return { kind: "too-few" };
+  if (valid.length < 2) return { loaded: { kind: "too-few" } };
   const decoded = valid.map((e) => decodeCompareSlug(e)!);
   const existing = findConversation(decoded);
-  if (existing) return { kind: "ok", conversation: existing, saved: true, linkMenus: valid };
-  // Notes from before conversations existed move in (and the conversation is saved then).
+  if (existing) return { loaded: { kind: "ok", conversation: existing, saved: true, linkMenus: valid } };
+  // Notes from before conversations existed move in (saved in effect).
   const fresh = newConversation(valid);
-  const adopted = adoptOldDiscussion(fresh);
-  return { kind: "ok", conversation: adopted, saved: adopted !== fresh };
-};
-
-/** Library menus (or the link's menus) that are newer versions of the compared ones (CV-7). */
-const findMenuUpdates = (
-  conversation: Conversation,
-  library: { title: string; encoded: string; person?: DecodedCompareSlug["person"] }[],
-  linkMenus: string[] = []
-): MenuUpdate[] => {
-  const slots = conversation.menus.map((m) => ({ slug: m.slug, d: decodeCompareSlug(m.slug) }));
-  const same = (a?: DecodedCompareSlug | null, b?: DecodedCompareSlug | null) =>
-    !!a && !!b && a.title === b.title && (a.person?.name ?? "") === (b.person?.name ?? "");
-  const names = menuNames(decodedMenus(conversation));
-  const candidates = [
-    ...linkMenus,
-    ...library.map((doc) => encodeMenuSlug(doc.title, doc.encoded, doc.person)),
-  ];
-  const updates: MenuUpdate[] = [];
-  for (const slug of candidates) {
-    const d = decodeCompareSlug(slug);
-    const matching = slots.map((s, i) => (same(s.d, d) ? i : -1)).filter((i) => i !== -1);
-    // Only when it clearly belongs to one person's slot, and differs from it.
-    if (matching.length !== 1) continue;
-    const index = matching[0];
-    if (slots[index].slug === slug || updates.some((u) => u.index === index)) continue;
-    updates.push({ index, name: names[index], slug });
+  const adopted = readOldDiscussionInto(fresh);
+  if (adopted) {
+    return {
+      loaded: { kind: "ok", conversation: adopted.conversation, saved: true },
+      effect: { save: adopted.conversation, removeOldKey: adopted.oldKey },
+    };
   }
-  return updates;
+  return { loaded: { kind: "ok", conversation: fresh, saved: false } };
 };
 
 const JOIN_FAILED: Record<Extract<Loaded, { kind: "join-failed" }>["reason"], string> = {
@@ -140,7 +132,26 @@ export const TalkRoute = ({ coach, live }: { coach?: CoachClient; live?: LiveDep
   const entries = useMemo(() => params.getAll("encoded"), [params]);
   const id = params.get("id");
 
-  const [loaded, setLoaded] = useState<Loaded>(() => resolve(location.hash, id, entries));
+  const initial = useRef<ResolvedRoute | null>(null);
+  if (initial.current === null) initial.current = resolve(location.hash, id, entries);
+  const [loaded, setLoaded] = useState<Loaded>(() => initial.current!.loaded);
+  const [pendingEffect, setPendingEffect] = useState<ResolveEffect | undefined>(() => initial.current!.effect);
+  const committedEffect = useRef<ResolveEffect | undefined>(undefined);
+  useEffect(() => {
+    if (!pendingEffect || committedEffect.current === pendingEffect) return;
+    committedEffect.current = pendingEffect;
+    const saved = saveConversation(pendingEffect.save);
+    if (saved && pendingEffect.removeOldKey) {
+      try {
+        localStorage.removeItem(pendingEffect.removeOldKey);
+      } catch {
+        // Harmless: the new conversation is already saved.
+      }
+    }
+    if (pendingEffect.trackMerge) {
+      track("conversation_merged", pendingEffect.trackMerge);
+    }
+  }, [pendingEffect]);
   // NT-27: opened from a notification; recorded once, then the marker leaves the address.
   useEffect(() => {
     if (params.get("from") !== "notification") return;
@@ -216,7 +227,9 @@ export const TalkRoute = ({ coach, live }: { coach?: CoachClient; live?: LiveDep
       selfNavigation.current = false;
       return;
     }
-    setLoaded(resolve(location.hash, id, entries));
+    const next = resolve(location.hash, id, entries);
+    setLoaded(next.loaded);
+    setPendingEffect(next.effect);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
 

@@ -7,7 +7,7 @@ import { compareMenus } from "../compare/data-comparer";
 import { countByFilter, itemCategories } from "../compare/compare-filters";
 import { Bucket, bucketOf, matchesFocusFilter, ZONES } from "../compare/compare-focus";
 import { answerGap, byDifference, compareInsights, differenceScore, flattenComparison } from "../compare/compare-insights";
-import { buildAgenda, TopicKind } from "../discussion";
+import { buildAgenda, TopicKind } from "../conversation";
 import { menuArb } from "./arbitraries";
 
 const menusArb = fc.array(menuArb, { minLength: 1, maxLength: 3 });

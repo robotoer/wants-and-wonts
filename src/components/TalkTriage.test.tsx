@@ -3,7 +3,7 @@ import { useState } from "react";
 import { TalkTriage, triageOrder } from "./TalkTriage";
 import { encodeMenuSlug } from "../links/compare-slug";
 import { Conversation, conversationAgenda, newConversation } from "../conversation";
-import { Topic } from "../discussion";
+import { Topic } from "../conversation";
 
 const MENUS = [
   encodeMenuSlug("Ana's", { G: [{ item: "Kissing", value: "must-have" }, { item: "Kids", value: "must-have" }, { item: "Pets", value: "like-to-have" }, { item: "Travel", value: "must-have" }] }, { name: "Ana" }),

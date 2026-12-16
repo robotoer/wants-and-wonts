@@ -11,7 +11,7 @@ import { LandingButton, track } from "../analytics";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { platform } from "../platform";
 import { ZONES, Zone } from "../compare/compare-focus";
-import { OUTCOMES, Outcome } from "../discussion";
+import { OUTCOMES, Outcome } from "../conversation";
 
 /** Analytics: which landing page button was used. */
 const clicked = (button_id: LandingButton) => () => track("landing_button_clicked", { button_id });

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { decodeCompareSlug, normalizeCompareEntry } from "../links/compare-slug";
-import { adoptOldDiscussion, findConversation, newConversation, saveConversation } from "../conversation";
+import { adoptOldDiscussion, findConversation, newConversation, saveConversation, useConversations } from "../conversation";
 import { platform } from "../platform";
 import { track } from "../analytics";
 
@@ -14,13 +14,11 @@ export const SaveComparison = ({ entries }: { entries: string[] }) => {
     () => entries.map(normalizeCompareEntry).filter((e) => decodeCompareSlug(e) !== null),
     [entries]
   );
-  const [version, setVersion] = useState(0);
+  const conversations = useConversations();
   const [copied, setCopied] = useState(false);
   const saved = useMemo(
-    () => (slugs.length >= 2 ? findConversation(slugs.map((s) => decodeCompareSlug(s)!)) : null),
-    // `version` re-reads storage after saving.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [slugs, version]
+    () => (slugs.length >= 2 ? findConversation(slugs.map((s) => decodeCompareSlug(s)!), conversations) : null),
+    [slugs, conversations]
   );
   if (slugs.length < 2) return null;
 
@@ -44,7 +42,6 @@ export const SaveComparison = ({ entries }: { entries: string[] }) => {
               const c = adoptOldDiscussion(newConversation(slugs));
               if (saveConversation(c)) {
                 track("conversation_saved", { source: "compare" });
-                setVersion((v) => v + 1);
               }
             }}
           >

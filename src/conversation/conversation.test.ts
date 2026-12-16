@@ -1,4 +1,4 @@
-import { encodeMenuSlug } from "./links/compare-slug";
+import { encodeMenuSlug } from "../links/compare-slug";
 import {
   CONVERSATION_LIMITS,
   addComment,
@@ -17,9 +17,9 @@ import {
   updateTopic,
   mergeConversations,
   setMeaning,
-} from "./conversation";
+} from "./index";
 import { dictationHint } from "./dictation";
-import { TIPS, TIP_SOURCES, tipFor } from "./conversation-tips";
+import { TIPS, TIP_SOURCES, tipFor } from "./tips";
 
 const menu = (name: string, groups: Record<string, [string, string][]>) =>
   encodeMenuSlug(

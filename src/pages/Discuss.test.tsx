@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { CoachError } from "../coach";
+import { CoachError } from "../conversation/coach";
 import { encodeMenuSlug } from "../links/compare-slug";
 import { Conversation, loadConversation, newConversation, saveConversation, updateAreaNotes } from "../conversation";
 import { resetPlatform, setPlatform } from "../platform";

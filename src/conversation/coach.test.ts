@@ -1,6 +1,6 @@
 import { COACH_LIMITS, coachFailureText, buildCoachRequest, CoachError, coachPreview, createCoachClient, loadSavedGuide, saveGuide } from "./coach";
-import { compareMenus } from "./compare/data-comparer";
-import { buildAgenda } from "./discussion";
+import { compareMenus } from "../compare/data-comparer";
+import { buildAgenda } from "./index";
 
 const agenda = buildAgenda(
   compareMenus([
