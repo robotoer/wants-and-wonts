@@ -7,27 +7,32 @@ How the app is put together, and why it's this small.
 ```mermaid
 flowchart TB
   subgraph Pure logic ["Pure TypeScript (no React, no browser) — where the rules live"]
-    ME[menu-editing.ts<br/>every edit]
-    KB[keyboard.ts<br/>key → action]
-    CS[compare-slug.ts<br/>links in/out]
-    DC[data-comparer.ts<br/>matching]
-    CF[compare-filters.ts + answer-cells.ts<br/>filters]
-    LI[library-info.ts<br/>search/sort/stats]
+    SH[shared/<br/>bytes, protocol, AES-GCM]
+    ME[src/menu/<br/>menu-editing, keyboard, templates]
+    LN[src/links/<br/>compare-slug, data-encoder]
+    CP[src/compare/<br/>matching, filters, answer-cells, insights]
+    CV[src/conversation/<br/>agenda, parts, merge, format, coach]
+    IE[src/import-export/ + src/insights/<br/>importers & creature cards]
+    SY[src/sync/ + src/live/<br/>engine, 3-way merge, transport, boxes]
   end
-  subgraph React ["React components and hooks"]
-    APP[App.tsx<br/>routes, load/save]
-    PAGES[pages/: Landing, Menu, Library, Compare, Support]
-    COMP[components/: rows, pickers, dialogs, grid]
-    AS[autosave.ts<br/>useAutosave hook]
+  subgraph React ["React shell, routes and hooks"]
+    APP[src/App.tsx<br/>top-level layout & route table]
+    PAGES[src/pages/<br/>route containers & page views]
+    COMP[src/components/<br/>rows, dialogs, menu-editor/, discuss/, sync/]
+    ST[src/storage/<br/>useAutosave, localStorage store]
   end
   LS[(localStorage)]
-  PAGES --> ME & KB & CS & DC & CF & LI
-  APP --> AS --> LS
+  W[(server/<br/>Cloudflare Worker + D1)]
+  PAGES --> ME & LN & CP & CV & IE & SY
+  SY --> SH
+  W --> SH
+  PAGES --> ST --> LS
+  SY -. optional E2EE sync / live boxes .-> W
 ```
 
-Nearly every rule in the [spec](README.md) lives in the pure modules on the left, which is why they can be tested with property tests and modelled in Dafny without rendering anything. React is the thin layer that shows state and turns DOM events into calls to those functions. `useAutosave` is the one piece of real concurrency, and it has its own TLA+ model.
+Nearly every rule in the [spec](README.md) lives in the pure domain packages on the left, which is why they can be tested with property tests and modelled in Dafny/LemmaScript without rendering anything. React is the thin layer that shows state and turns DOM events into calls to those functions. `useAutosave`, `sync/engine`, and `server/src/notify` are the pieces of real concurrency, and each has its own TLA+ model.
 
-There is no server. A menu is saved in the browser's `localStorage`, and a share link carries the whole menu (compressed JSON) in its query string.
+By default, everything stays local: menus are saved in `localStorage`, and share links carry the whole menu (compressed JSON) in the query string. Supporters can optionally turn on end-to-end encrypted sync, live shared conversations, and the AI conversation coach through the Cloudflare Worker in `server/`, which shares wire and crypto primitives with the browser via `shared/`.
 
 ## Toolchain
 

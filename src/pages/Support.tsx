@@ -1,102 +1,22 @@
 import "./Support.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { SupportAmount, SupportFrom, SupportPlan, track } from "../analytics";
+import { SupportFrom, track } from "../analytics";
+import { CheckoutPlan, SUPPORTER_STATUSES, SyncAccount, isSupporter, useSync } from "../sync/context";
 import {
-  CheckoutPlan,
-  SUPPORTER_STATUSES,
-  SyncAccount,
-  SyncError,
-  SyncErrorReason,
-  isSupporter,
-  useSync,
-} from "../sync/context";
+  SUPPORT_FROM,
+  SUPPORT_OPTIONS,
+  SupportOption,
+  checkoutErrorText,
+  optionFor,
+  portalErrorText,
+  reasonOf,
+  rememberPlan,
+  useCheckoutReturn,
+} from "./support-checkout";
 
-export type SupportOption = {
-  amount: SupportAmount;
-  plan: SupportPlan;
-  /** The server's plan id (SY-60). */
-  checkoutPlan: CheckoutPlan;
-  label: string;
-  note: string;
-};
-
-/** Pay-what-you-want options (SY-60). Amounts are in US dollars. */
-export const SUPPORT_OPTIONS: SupportOption[] = [
-  { amount: 6, plan: "yearly", checkoutPlan: "supporter_6_yearly", label: "$6 / year", note: "Covers a few people's sync" },
-  { amount: 12, plan: "yearly", checkoutPlan: "supporter_12_yearly", label: "$12 / year", note: "Suggested" },
-  { amount: 24, plan: "yearly", checkoutPlan: "supporter_24_yearly", label: "$24 / year", note: "Keeps it free for others" },
-  { amount: 30, plan: "lifetime", checkoutPlan: "supporter_30_lifetime", label: "$30 once", note: "Lifetime supporter" },
-];
-
-const SUPPORT_FROM: readonly SupportFrom[] = ["nav", "share", "compare", "landing", "live", "coach"];
-
-const optionFor = (plan: CheckoutPlan | null | undefined) => SUPPORT_OPTIONS.find((o) => o.checkoutPlan === plan);
-
-/**
- * The plan chosen before leaving for Checkout, kept for this tab only: the return
- * URL carries just `checkout=done` or `=cancelled`, and a cancel has no server
- * status to read the plan from (SY-61). Only the plan id is kept, never a URL.
- */
-export const CHECKOUT_PLAN_KEY = "support:checkout-plan";
-
-const rememberPlan = (plan: CheckoutPlan) => {
-  try {
-    sessionStorage.setItem(CHECKOUT_PLAN_KEY, plan);
-  } catch {
-    // Storage blocked: only the cancel event is lost.
-  }
-};
-
-/** Reads and forgets the remembered plan. */
-const takeRememberedPlan = (): SupportOption | undefined => {
-  try {
-    const plan = sessionStorage.getItem(CHECKOUT_PLAN_KEY);
-    sessionStorage.removeItem(CHECKOUT_PLAN_KEY);
-    return optionFor(plan as CheckoutPlan | null);
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * How long to wait between asks for the status after returning from Checkout:
- * about a minute in all (SY-69). Stripe's webhook usually lands within seconds.
- */
-export const CONFIRM_BACKOFF_MS = [1000, 2000, 4000, 8000, 15000, 15000, 15000];
-
-const reasonOf = (error: unknown): SyncErrorReason => (error instanceof SyncError ? error.reason : "failed");
-
-/** Plain words for a Checkout that couldn't start (SY-61). Nothing was charged in any of these. */
-const checkoutErrorText = (reason: SyncErrorReason): string => {
-  switch (reason) {
-    case "offline":
-      // The server may have answered and the reply been lost, so say only what's sure:
-      // no payment happens without Stripe's page. A sync code made just now is kept.
-      return "We didn't get an answer from our server, so checkout didn't open. Nothing was charged. Check your connection and try again.";
-    case "rate_limited":
-      return "That was several tries in a short time. Nothing was charged. Please wait a minute and try again.";
-    case "unavailable":
-      return "Checkout isn't available here right now. Nothing was charged.";
-    default:
-      return "Something went wrong opening checkout. Nothing was charged. Please try again.";
-  }
-};
-
-/** Plain words for a Customer Portal that couldn't open (SY-64). */
-const portalErrorText = (reason: SyncErrorReason): string => {
-  switch (reason) {
-    case "offline":
-      // A portal session on its own changes nothing about the subscription.
-      return "We didn't get an answer from our server. Nothing changed. Check your connection and try again.";
-    case "rate_limited":
-      return "That was several tries in a short time. Nothing changed. Please wait a minute and try again.";
-    case "not_supporter":
-      return "We couldn't find a subscription for this sync code. Nothing changed.";
-    default:
-      return "Something went wrong opening your subscription. Nothing changed. Please try again.";
-  }
-};
+export { CHECKOUT_PLAN_KEY, CONFIRM_BACKOFF_MS, SUPPORT_OPTIONS } from "./support-checkout";
+export type { SupportOption } from "./support-checkout";
 
 const formatDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "long" });
 
@@ -138,10 +58,6 @@ const SupporterStatus = ({
   );
 };
 
-type Returned = "done" | "cancelled" | null;
-/** After `?checkout=done`: asking the server, confirmed, still unconfirmed after a minute, or sync isn't on here. */
-type Confirmation = "waiting" | "confirmed" | "slow" | "checking" | "no_sync";
-
 /**
  * "Support the project" page. Everything in the app stays free; supporters chip in
  * to keep it running and get sync, encrypted backup and a heart as thanks.
@@ -161,11 +77,6 @@ export const SupportPage = ({
   const navigate = useNavigate();
   const sync = useSync();
   const { state } = sync;
-  // The latest actions, for effects and timers that outlive a render.
-  const syncRef = useRef(sync);
-  useEffect(() => {
-    syncRef.current = sync;
-  });
 
   // Where the visitor came from (set by the links that lead here), for analytics.
   const from = (location.state as { supportFrom?: SupportFrom } | null)?.supportFrom;
@@ -175,98 +86,16 @@ export const SupportPage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---- Coming back from Checkout ----
-
-  const [returned] = useState<Returned>(() => {
-    const value = new URLSearchParams(location.search).get("checkout");
-    return value === "done" || value === "cancelled" ? value : null;
-  });
-  const [confirmation, setConfirmation] = useState<Confirmation>("waiting");
-  const [round, setRound] = useState(0);
-  /** The account as the server last told this page, when it's fresher than `state` (after a return or a 409). */
-  const [fetchedAccount, setFetchedAccount] = useState<SyncAccount | null>(null);
-  const completedSent = useRef(false);
-  const returnNotice = useRef<HTMLDivElement>(null);
-
-  // Take `?checkout=…` out of the address, so a reload or a bookmark doesn't replay it.
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (!params.has("checkout")) return;
-    params.delete("checkout");
-    const search = params.toString();
-    navigate(
-      { pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash },
-      { replace: true, state: location.state }
-    );
-    // Once, on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (returned === "cancelled") {
-      const option = takeRememberedPlan();
-      if (option) track("checkout_cancelled", { amount_usd: option.amount, plan: option.plan });
-    } else if (returned === "done") {
-      // The server's plan is the one that counts now.
-      takeRememberedPlan();
-    }
-    if (returned) returnNotice.current?.focus();
-  }, [returned]);
-
-  const confirm = (account: SyncAccount) => {
-    setFetchedAccount(account);
-    setConfirmation("confirmed");
-    const option = optionFor(account.plan);
-    if (option && !completedSent.current) {
-      completedSent.current = true;
-      track("checkout_completed", { amount_usd: option.amount, plan: option.plan });
-    }
-  };
-
-  // Ask the server until it reports a supporter status, backing off, for about a minute.
-  const ready = state.kind !== "loading";
-  const syncOff = state.kind === "off" || state.kind === "unsupported";
-  useEffect(() => {
-    if (returned !== "done" || !ready || round > 0) return;
-    if (syncOff) {
-      setConfirmation("no_sync");
-      return;
-    }
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let attempt = 0;
-    const check = async () => {
-      let account: SyncAccount | null = null;
-      try {
-        account = await syncRef.current.refreshAccount();
-      } catch {
-        // Offline or rate limited: try again on the next step.
-      }
-      if (stopped) return;
-      if (account && SUPPORTER_STATUSES.includes(account.status)) return confirm(account);
-      if (attempt >= CONFIRM_BACKOFF_MS.length) return setConfirmation("slow");
-      timer = setTimeout(check, CONFIRM_BACKOFF_MS[attempt++]);
-    };
-    void check();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [returned, ready, syncOff, round]);
-
-  const checkAgain = async () => {
-    setRound((r) => r + 1);
-    setConfirmation("checking");
-    let account: SyncAccount | null = null;
-    try {
-      account = await syncRef.current.refreshAccount();
-    } catch {
-      // Same as not confirmed yet.
-    }
-    if (account && SUPPORTER_STATUSES.includes(account.status)) confirm(account);
-    else setConfirmation("slow");
-  };
+  const { returned, confirmation, fetchedAccount, setFetchedAccount, returnNotice, checkAgain } =
+    useCheckoutReturn({
+      search: location.search,
+      pathname: location.pathname,
+      hash: location.hash,
+      locationState: location.state,
+      navigate,
+      state,
+      refreshAccount: sync.refreshAccount,
+    });
 
   // ---- Choosing an amount ----
 

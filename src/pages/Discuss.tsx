@@ -2,123 +2,53 @@ import "./Discuss.css";
 import "../components/CompareOverview.css";
 import "../components/MenuItemCompare.css";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { useCopyFeedback } from "../lib/use-copy-feedback";
-import {
-  CoachClient,
-  CoachError,
-  SavedCoachGuide,
-  buildCoachRequest,
-  coachPreview,
-  saveGuide,
-  coachFailureText,
-  COACH_LIMITS,
-} from "../conversation/coach";
 import { Link } from "react-router-dom";
 import { track } from "../analytics";
-import { platform } from "../platform";
-import { useNarrow } from "../use-narrow";
-import { flagOn } from "../flags";
+import { AgendaSettings, MenuNotes } from "../components/AgendaSettings";
+import { AreaPanel, Comments, DictationHint, TipCard } from "../components/ConversationParts";
 import { TalkTriage } from "../components/TalkTriage";
-import { COMPARE_VALUE_LABELS, compareValueClass } from "../model/compare";
-import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../conversation";
+import { SafetyNote } from "../components/discuss/CoachPanel";
+import { DiscussIntroView } from "../components/discuss/DiscussIntroView";
+import { DiscussSummaryView } from "../components/discuss/DiscussSummaryView";
+import { TopicMeanings } from "../components/discuss/TopicMeanings";
 import {
   AREA_PROMPTS,
   Conversation,
-  setMeaning,
+  MenuUpdate,
+  OUTCOMES,
+  Outcome,
   TopicEntry,
   agendaAreas,
   areaInsights,
   conversationAgenda,
   conversationLink,
-  conversationSummary,
-  SUMMARY_CREDIT,
-  minutesFor,
-  moveTopic,
+  isTopicCovered,
   partsWithTopics,
-  saveCoachGuide,
+  setMeaning,
   setParts,
   settingsOf,
-  setTitle,
   suggestParts,
+  topicLabel,
   unreadComments,
   updatePart,
-  updateSettings,
   updateTopic,
 } from "../conversation";
-import { isVagueItem } from "../menu/menu-specificity";
-import { tipFor, tipsIn } from "../conversation/tips";
-import { AreaPanel, Comments, DictationHint, TipCard, TipsPanel, WhoAmI } from "../components/ConversationParts";
-import { LivePanel } from "../live/LivePanel";
-import { AgendaSettings, MenuNotes, hasMenuNotes } from "../components/AgendaSettings";
+import type { CoachClient } from "../conversation/coach";
+import { tipFor } from "../conversation/tips";
+import { flagOn } from "../flags";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
 import type { Live } from "../live/useLive";
+import { COMPARE_VALUE_LABELS, compareValueClass } from "../model/compare";
+import { platform } from "../platform";
+import { useNarrow } from "../use-narrow";
 
-type View = { kind: "intro" } | { kind: "topic"; part: number; index: number } | { kind: "summary" } | { kind: "triage" };
+export type { MenuUpdate } from "../conversation";
 
-const WORKSHEET_URL = "https://wantsandwonts.com/polyamory-agreements-worksheet/";
-
-/** A newer version of one of the compared menus, saved in this browser (CV-7). */
-export type MenuUpdate = { index: number; name: string; slug: string };
-
-const isCovered = (r: TopicEntry | undefined) =>
-  !!r && (!!r.outcome || !!r.note?.trim() || !!r.followUp?.trim());
-
-/** Whether anyone has said what the item means to them (CV-19). */
-const hasMeaning = (r: TopicEntry | undefined) =>
-  !!r?.meanings && Object.values(r.meanings).some((said) => said.trim());
-
-/**
- * Collapsible "What do you each mean by this?" fields (CV-19). Opens by default for
- * vague items or answered meanings, and stays open while editing even if cleared.
- */
-const TopicMeanings = ({
-  item,
-  entry,
-  names,
-  onSetMeaning,
-}: {
-  item: string;
-  entry: TopicEntry | undefined;
-  names: string[];
-  onSetMeaning: (person: number, text: string) => void;
-}) => {
-  const answered = hasMeaning(entry);
-  const [isOpen, setIsOpen] = useState(() => isVagueItem(item) || answered);
-  const prevAnswered = useRef(answered);
-  useEffect(() => {
-    if (answered && !prevAnswered.current) setIsOpen(true);
-    prevAnswered.current = answered;
-  }, [answered]);
-  return (
-    <details
-      className="discuss-meanings-disclosure"
-      open={isOpen}
-      onToggle={(e) => setIsOpen(e.currentTarget.open)}
-    >
-      <summary>
-        What do you each mean by this?{answered ? " (answered)" : " (optional)"}
-      </summary>
-      <fieldset className="discuss-meanings">
-        <legend className="sr-only">What do you each mean by this?</legend>
-        <p className="conv-hint">
-          The same words can mean different things. In your own words, what would this look like?
-        </p>
-        <div className="discuss-meanings-grid">
-          {names.map((name, i) => (
-            <label className="discuss-field" key={i}>
-              <span>{name}</span>
-              <textarea
-                rows={2}
-                value={entry?.meanings?.[i] ?? ""}
-                placeholder="e.g. One evening a week, phones away"
-                onChange={(e) => onSetMeaning(i, e.target.value)}
-              />
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    </details>
-  );
-};
+type View =
+  | { kind: "intro" }
+  | { kind: "topic"; part: number; index: number }
+  | { kind: "summary" }
+  | { kind: "triage" };
 
 /**
  * "Talk it through" (spec §7b, §7c): a conversation about a comparison, in parts. It
@@ -164,7 +94,6 @@ export const DiscussPage = ({
   // Prototype: plan the talk one topic at a time first (src/flags.ts, `?triage=on`).
   const triage = flagOn("triage");
   const { copiedKey: copied, markCopied, copyText } = useCopyFeedback<"summary" | "link">();
-  const [worksheetShareStatus, setWorksheetShareStatus] = useState<"copied" | "manual" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const record = conversation;
 
@@ -179,7 +108,7 @@ export const DiscussPage = ({
   const parts = useMemo(() => partsWithTopics(plan, agenda), [plan, agenda]);
   const areas = useMemo(() => agendaAreas(conversation, agenda), [conversation.menus, agenda]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const covered = agenda.filter((t) => isCovered(record.topics[t.key])).length;
+  const covered = agenda.filter((t) => isTopicCovered(record.topics[t.key])).length;
   const unread = unreadComments(conversation, me, seen);
 
   /** Saves the plan the first time it's touched, then applies `edit`. */
@@ -220,7 +149,7 @@ export const DiscussPage = ({
   const firstOpen = (): { part: number; index: number } => {
     for (let p = 0; p < parts.length; p++) {
       if (parts[p].part?.done) continue;
-      const i = parts[p].topics.findIndex((t) => !isCovered(record.topics[t.key]));
+      const i = parts[p].topics.findIndex((t) => !isTopicCovered(record.topics[t.key]));
       if (i !== -1) return { part: p, index: i };
     }
     return { part: 0, index: 0 };
@@ -266,270 +195,36 @@ export const DiscussPage = ({
   }
 
   if (view.kind === "intro") {
-    const byKind = [...new Set(agenda.map(topicLabel))].map((info) => ({
-      ...info,
-      count: agenda.filter((t) => topicLabel(t) === info).length,
-    }));
-    const next = firstOpen();
-    const totalMinutes = parts.reduce((sum, p) => sum + (p.topics.length > 0 ? minutesFor(p.topics.length) : 0), 0);
-    const checkInCount = agenda.filter((t) => t.kind === "check-in").length;
     return (
-      <div className="discuss-page">
-        <h1 tabIndex={-1} ref={heading}>
-          Talk it through
-        </h1>
-        {notice && (
-          <p className="conv-notice" role="status">
-            {notice}
-          </p>
-        )}
-        <p className="discuss-lead">
-          {names.join(" & ")}: {agenda.length} topic{agenda.length === 1 ? "" : "s"}
-          {parts.length > 1 ? ` in ${parts.filter((p) => p.part).length} parts` : ""}, about{" "}
-          {totalMinutes} minutes in all.{" "}
-          {settings.order === "hardest"
-            ? "Start with the hardest, while you're fresh, and end on what you share."
-            : "Start with something you share, then work towards the harder ones."}{" "}
-          You can stop any time; everything is saved in this browser.
-        </p>
-        <div className="conv-header-row">
-          <label className="conv-title">
-            <span>Conversation name</span>
-            <input value={conversation.title} maxLength={120} onChange={(e) => onChange(setTitle(conversation, e.target.value))} />
-          </label>
-          <WhoAmI names={names} me={me} onMe={onMe} label="On this device, I'm" />
-        </div>
-        {unread > 0 && (
-          <p className="conv-unread" role="status">
-            💬 {unread} new comment{unread === 1 ? "" : "s"} since you last looked. They're marked "new" on their
-            topics.
-          </p>
-        )}
-        {menuUpdates.length > 0 && onUseMenu && (
-          <div className="conv-menu-updates" role="status">
-            {menuUpdates.map((u) => (
-              <p key={u.index}>
-                {u.name}'s menu has changed since this conversation started.{" "}
-                <button type="button" onClick={() => onUseMenu(u)}>
-                  Use the latest version
-                </button>
-              </p>
-            ))}
-          </div>
-        )}
-        <ul className="discuss-kinds">
-          {byKind.map((k) => (
-            <li key={k.label}>
-              <strong>{k.count}</strong> {k.label}: {k.intro}
-            </li>
-          ))}
-        </ul>
-        {settings.include.open && checkInCount > 0 && checkInCount < agenda.length && (
-          <div className="conv-unanswered-callout">
-            <span>
-              {checkInCount} topic{checkInCount === 1 ? " isn't" : "s aren't"} answered by everyone yet.
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                track("conversation_settings_changed", { setting: "include" });
-                onChange(updateSettings(conversation, { include: { ...settings.include, open: false } }));
-              }}
-            >
-              Leave unanswered items out for now
-            </button>
-          </div>
-        )}
-        <h2>Before you start</h2>
-        <ol className="discuss-rules">
-          {GROUND_RULES.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ol>
-        <TipCard tip={tipsIn("before")[0]} heading="First" />
-        <TipsPanel />
-
-        <div className="discuss-actions">
-          {triage && (
-            <button
-              type="button"
-              className="button-primary"
-              onClick={() => {
-                track("talk_triage_started", { topic_count: agenda.length });
-                setView({ kind: "triage" });
-              }}
-            >
-              ▶ Plan it one topic at a time
-            </button>
-          )}
-          <button
-            type="button"
-            className={triage ? undefined : "button-primary"}
-            onClick={() => start(covered > 0 ? next : { part: 0, index: 0 })}
-          >
-            {covered > 0
-              ? `${triage ? "" : "▶ "}Continue (${covered} of ${agenda.length} done)`
-              : triage
-                ? "Skip planning: start talking"
-                : "▶ Start"}
-          </button>
-          {covered > 0 && (
-            <button type="button" onClick={() => setView({ kind: "summary" })}>
-              See notes so far
-            </button>
-          )}
-          <Link className="button" to={compareLink}>
-            Back to the comparison
-          </Link>
-        </div>
-
-        <AgendaSettings conversation={conversation} planSaved={conversation.parts.length > 0} onChange={onChange} />
-
-        <h2>The plan</h2>
-        <p className="conv-hint">
-          Hard conversations go better in shorter sittings. Here's the agenda in parts of a few topics each, easiest
-          first. Rename them, pick a day, or move topics between them.
-        </p>
-        <ol className="conv-parts">
-          {parts.map(({ part, topics }, p) => (
-            <li key={part?.id ?? "rest"} className={`conv-part${part?.done ? " done" : ""}`}>
-              <div className="conv-part-head">
-                {part ? (
-                  <input
-                    className="conv-part-title"
-                    aria-label={`Name of part ${p + 1}`}
-                    value={part.title}
-                    maxLength={120}
-                    onChange={(e) => withPlan((c) => updatePart(c, part.id, { title: e.target.value }))}
-                  />
-                ) : (
-                  <strong>Not planned yet</strong>
-                )}
-                <span className="conv-part-meta">
-                  {topics.length} topic{topics.length === 1 ? "" : "s"} · about {minutesFor(topics.length)} min ·{" "}
-                  {topics.filter((t) => isCovered(record.topics[t.key])).length} done
-                </span>
-              </div>
-              {part && (
-                <div className="conv-part-controls">
-                  <label>
-                    <span>When</span>{" "}
-                    <input
-                      type="date"
-                      value={part.when ?? ""}
-                      onChange={(e) => withPlan((c) => updatePart(c, part.id, { when: e.target.value || undefined }))}
-                    />
-                  </label>
-                  <label className="conv-check">
-                    <input
-                      type="checkbox"
-                      checked={!!part.done}
-                      onChange={(e) => {
-                        withPlan((c) => updatePart(c, part.id, { done: e.target.checked }));
-                        if (e.target.checked) track("conversation_part_done", { part_count: parts.length });
-                      }}
-                    />
-                    <span>Done</span>
-                  </label>
-                  {topics.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const i = topics.findIndex((t) => !isCovered(record.topics[t.key]));
-                        start({ part: p, index: i === -1 ? 0 : i });
-                      }}
-                    >
-                      {topics.some((t) => isCovered(record.topics[t.key])) ? "Continue" : "Start"} part {p + 1}
-                    </button>
-                  )}
-                </div>
-              )}
-              <details className="conv-part-topics">
-                <summary>Topics and notes</summary>
-                <ul>
-                  {topics.map((t) => (
-                    <li key={t.key}>
-                      <span className={`swatch-dot kind-${t.kind}`} aria-hidden="true" /> {t.item}{" "}
-                      <span className="discuss-summary-group">· {t.group}</span>
-                      {settings.menuNotes === "highlight" && hasMenuNotes(t) && (
-                        <span className="conv-has-notes" title="Someone wrote a note on their menu">
-                          {" "}
-                          ✎<span className="sr-only"> has menu notes</span>
-                        </span>
-                      )}
-                      {parts.filter((x) => x.part).length > 1 && (
-                        <select
-                          aria-label={`Move "${t.item}" to another part`}
-                          value={part?.id ?? ""}
-                          onChange={(e) => withPlan((c) => moveTopic(c, t.key, e.target.value))}
-                        >
-                          {!part && <option value="">Not planned</option>}
-                          {parts
-                            .filter((x) => x.part)
-                            .map((x, i) => (
-                              <option key={x.part!.id} value={x.part!.id}>
-                                Part {i + 1}
-                              </option>
-                            ))}
-                        </select>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {part && (
-                  <label className="discuss-field">
-                    <span>Notes for this part</span>
-                    <textarea
-                      rows={2}
-                      value={part.note ?? ""}
-                      placeholder="What to remember next time, what you agreed to try"
-                      onChange={(e) => withPlan((c) => updatePart(c, part.id, { note: e.target.value }))}
-                    />
-                  </label>
-                )}
-              </details>
-            </li>
-          ))}
-        </ol>
-
-        {live && <LivePanel live={live} />}
-
-        <section className="conv-share" aria-labelledby="conv-share-title">
-          <h2 id="conv-share-title">{live?.entry ? "Send a copy instead" : "Not in the same room?"}</h2>
-          <p>
-            Take turns from your own phones. Send this conversation; when they open the link, it's added to their
-            copy (or saved, if they don't have one), with your notes and comments. They add theirs and send it back.
-            Each link brings both copies up to date.
-          </p>
-          <p className="conv-hint">
-            The link holds both menus, every note and every comment. Anyone with it can read them, so send it only
-            to the people in this conversation. It never passes through our server.
-          </p>
-          <div className="discuss-actions">
-            {platform().shareText && (
-              <button type="button" className="button-primary" onClick={() => share("share")}>
-                Send my updates…
-              </button>
-            )}
-            <button type="button" onClick={() => share("copy")}>
-              {copied === "link" ? "Copied!" : "Copy link"}
-            </button>
-          </div>
-        </section>
-
-        {coach ? (
-          <CoachPanel
-            agenda={agenda}
-            people={names.length}
-            coach={coach}
-            saved={record.coach}
-            onSaved={(guide) => onChange(saveCoachGuide(conversation, guide))}
-          />
-        ) : platform().aiTeaser ? (
-          <AiPrepTeaser />
-        ) : null}
-        <SafetyNote />
-      </div>
+      <DiscussIntroView
+        headingRef={heading}
+        conversation={conversation}
+        agenda={agenda}
+        parts={parts}
+        names={names}
+        me={me}
+        onMe={onMe}
+        unread={unread}
+        covered={covered}
+        nextOpen={firstOpen()}
+        triage={triage}
+        compareLink={compareLink}
+        menuUpdates={menuUpdates}
+        onUseMenu={onUseMenu}
+        notice={notice}
+        live={live}
+        coach={coach}
+        linkCopied={copied === "link"}
+        onShare={share}
+        onChange={onChange}
+        withPlan={withPlan}
+        onStart={start}
+        onOpenTriage={() => {
+          track("talk_triage_started", { topic_count: agenda.length });
+          setView({ kind: "triage" });
+        }}
+        onOpenSummary={() => setView({ kind: "summary" })}
+      />
     );
   }
 
@@ -554,226 +249,25 @@ export const DiscussPage = ({
   }
 
   if (view.kind === "summary") {
-    const summary = conversationSummary({ ...conversation, parts: plan }, agenda, names);
-    const shareWorksheet = async () => {
-      const { shareText, copyText } = platform();
-      setWorksheetShareStatus(null);
-      if (shareText) {
-        try {
-          await shareText({ title: "Free polyamory agreements worksheet", text: WORKSHEET_URL });
-          return;
-        } catch {
-          // The platform reports a cancellation without throwing. Try copying if sharing couldn't open.
-        }
-      }
-      try {
-        await copyText(WORKSHEET_URL);
-        setWorksheetShareStatus("copied");
-      } catch {
-        setWorksheetShareStatus("manual");
-      }
-    };
-    const download = () => {
-      const file = new File([summary], "relationship-menu-discussion.md", { type: "text/markdown" });
-      void platform()
-        .saveFile(file)
-        .then(
-          (outcome) => {
-            if (outcome !== "cancelled") track("discussion_summary_exported", { method: "download" });
-          },
-          (e) => console.error("Couldn't save the summary:", e)
-        );
-    };
     return (
-      <div className="discuss-page">
-        <h1 tabIndex={-1} ref={heading}>
-          Your discussion
-        </h1>
-        <p className="discuss-lead">
-          {covered} of {agenda.length} topics discussed. These notes are saved only in this browser; send the
-          conversation to the others, or copy or download it to keep it somewhere else.
-        </p>
-        {record.coach?.closing && <p className="discuss-coach-closing">{record.coach.closing}</p>}
-        <TipCard tip={tipsIn("closing")[1]} heading="Before you finish" />
-        {OUTCOMES.map((o) => {
-          const topics = agenda.filter((t) => record.topics[t.key]?.outcome === o.id);
-          if (topics.length === 0) return null;
-          return (
-            <section key={o.id} className={`discuss-outcome outcome-${o.id}`}>
-              <h2>
-                {o.label} <span className="discuss-count">{topics.length}</span>
-              </h2>
-              <ul>
-                {topics.map((t) => (
-                  <SummaryItem key={t.key} topic={t} record={record.topics[t.key]!} names={names} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-        {(() => {
-          // A definition alone belongs here too: it's something said, with no outcome yet.
-          const unsettled = agenda.filter(
-            (t) => (isCovered(record.topics[t.key]) || hasMeaning(record.topics[t.key])) && !record.topics[t.key]?.outcome
-          );
-          return unsettled.length > 0 ? (
-            <section className="discuss-outcome">
-              <h2>
-                Notes, no outcome yet <span className="discuss-count">{unsettled.length}</span>
-              </h2>
-              <ul>
-                {unsettled.map((t) => (
-                  <SummaryItem key={t.key} topic={t} record={record.topics[t.key]!} names={names} />
-                ))}
-              </ul>
-            </section>
-          ) : null;
-        })()}
-        {(() => {
-          // What each person wrote about an area (CV-5) and the comments on it: the copied
-          // and downloaded summary always had them; the page now shows them too.
-          const said = areas
-            .map((a) => {
-              const entry = record.areas[a.group];
-              const people = Object.entries(entry?.people ?? {})
-                .map(([i, notes]) => ({
-                  who: names[Number(i)] ?? `Person ${Number(i) + 1}`,
-                  lines: AREA_PROMPTS.filter((q) => notes[q.field]?.trim()).map((q) => ({ label: q.label, text: notes[q.field]!.trim() })),
-                }))
-                .filter((p) => p.lines.length > 0);
-              const comments = (entry?.comments ?? []).filter((c) => !c.deleted);
-              return { group: a.group, people, comments };
-            })
-            .filter((a) => a.people.length > 0 || a.comments.length > 0);
-          return said.length > 0 ? (
-            <section className="discuss-outcome discuss-summary-areas">
-              <h2>
-                About each area <span className="discuss-count">{said.length}</span>
-              </h2>
-              <ul>
-                {said.map((a) => (
-                  <li key={a.group} className="discuss-summary-item">
-                    <div>
-                      <strong>{a.group}</strong>
-                      {a.people.map((p) => (
-                        <div key={p.who} className="discuss-summary-person">
-                          <p className="discuss-summary-who">{p.who}</p>
-                          {p.lines.map((l) => (
-                            <p key={l.label}>
-                              <span className="discuss-summary-prompt">{l.label}:</span> {l.text}
-                            </p>
-                          ))}
-                        </div>
-                      ))}
-                      {a.comments.length > 0 && (
-                        <p className="discuss-summary-comments">
-                          💬 {a.comments.length} comment{a.comments.length === 1 ? "" : "s"}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null;
-        })()}
-        {(() => {
-          const noted = agenda.some((t) => isCovered(record.topics[t.key]) || hasMeaning(record.topics[t.key]));
-          const areaNoted = Object.values(record.areas).some(
-            (a) =>
-              a.comments.some((c) => !c.deleted) ||
-              Object.values(a.people).some((n) => AREA_PROMPTS.some((q) => n[q.field]?.trim()))
-          );
-          const open = agenda.filter((t) => !isCovered(record.topics[t.key]) && !hasMeaning(record.topics[t.key]));
-          return (
-            <>
-              {!noted && !areaNoted && (
-                <p className="discuss-summary-empty" role="status">
-                  Nothing noted yet. Choose where you landed on a topic, write what came up, or add your
-                  thoughts on an area, and it shows up here.
-                </p>
-              )}
-              {open.length > 0 && (
-                <details className="discuss-summary-open">
-                  <summary>
-                    Not talked about yet <span className="discuss-count">{open.length}</span>
-                  </summary>
-                  <ul>
-                    {open.map((t) => (
-                      <li key={t.key} className="discuss-summary-item">
-                        <span className="discuss-summary-swatches" aria-hidden="true">
-                          {t.values.map((v, i) => (
-                            <span key={i} className={`swatch ${compareValueClass(v)}`} />
-                          ))}
-                        </span>
-                        <div>
-                          <strong>{t.item}</strong> <span className="discuss-summary-group">· {t.group}</span>
-                          <span className="sr-only">
-                            {" "}
-                            ({t.values.map((v, i) => `${names[i]}: ${COMPARE_VALUE_LABELS[compareValueClass(v)]}`).join(", ")})
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </>
-          );
-        })()}
-        <p className="discuss-print-credit">{SUMMARY_CREDIT}</p>
-        <div className="discuss-actions">
-          <button
-            type="button"
-            className="button-primary"
-            onClick={async () => {
-              if (await copyText(summary, "summary")) {
-                track("discussion_summary_exported", { method: "copy" });
-              }
-            }}
-          >
-            {copied === "summary" ? "Copied!" : "Copy summary"}
-          </button>
-          <button type="button" onClick={download}>
-            Download (.md)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              track("discussion_summary_exported", { method: "print" });
-              window.print();
-            }}
-          >
-            Print
-          </button>
-          <button type="button" onClick={() => setView({ kind: "topic", ...firstOpen() })}>
-            Back to topics
-          </button>
-          <button type="button" onClick={() => setView({ kind: "intro" })}>
-            The plan
-          </button>
-          <Link className="button" to={compareLink}>
-            Back to the comparison
-          </Link>
-        </div>
-        <div className="discuss-actions">
-          <button type="button" onClick={shareWorksheet}>
-            Share the free worksheet
-          </button>
-          <div role="status">
-            {worksheetShareStatus === "copied" && "Worksheet link copied."}
-            {worksheetShareStatus === "manual" && (
-              <>
-                <a href={WORKSHEET_URL} target="_blank" rel="noreferrer">
-                  Open the worksheet
-                </a>{" "}
-                to copy its link.
-              </>
-            )}
-          </div>
-        </div>
-        <SafetyNote />
-      </div>
+      <DiscussSummaryView
+        headingRef={heading}
+        conversation={conversation}
+        plan={plan}
+        agenda={agenda}
+        areas={areas}
+        names={names}
+        covered={covered}
+        compareLink={compareLink}
+        summaryCopied={copied === "summary"}
+        onCopySummary={async (summary) => {
+          if (await copyText(summary, "summary")) {
+            track("discussion_summary_exported", { method: "copy" });
+          }
+        }}
+        onBackToTopics={() => setView({ kind: "topic", ...firstOpen() })}
+        onOpenIntro={() => setView({ kind: "intro" })}
+      />
     );
   }
 
@@ -793,7 +287,7 @@ export const DiscussPage = ({
     let index = requested;
     // With the triage prototype, Next skips topics already settled or set aside.
     if (triage && requested > view.index) {
-      while (index < topics.length && isCovered(record.topics[topics[index]!.key])) index++;
+      while (index < topics.length && isTopicCovered(record.topics[topics[index]!.key])) index++;
     }
     if (index < 0) return setView({ kind: "intro" });
     if (index < topics.length) return setView({ kind: "topic", part: view.part, index });
@@ -817,9 +311,9 @@ export const DiscussPage = ({
             <li key={t.key}>
               <button
                 type="button"
-                className={`discuss-dot kind-${t.kind}${isCovered(record.topics[t.key]) ? " done" : ""}`}
+                className={`discuss-dot kind-${t.kind}${isTopicCovered(record.topics[t.key]) ? " done" : ""}`}
                 aria-current={i === view.index ? "step" : undefined}
-                aria-label={`Topic ${i + 1}: ${t.item}${isCovered(record.topics[t.key]) ? " (done)" : ""}`}
+                aria-label={`Topic ${i + 1}: ${t.item}${isTopicCovered(record.topics[t.key]) ? " (done)" : ""}`}
                 title={t.item}
                 onClick={() => go(i)}
               />
@@ -959,7 +453,7 @@ export const DiscussPage = ({
           ◀ Back
         </button>
         <button type="button" className="button-primary" onClick={() => go(view.index + 1)}>
-          {lastInPart ? (nextPart === -1 ? "Finish ▶" : `Finish part ${view.part + 1} ▶`) : isCovered(r) ? "Next ▶" : "Skip for now ▶"}
+          {lastInPart ? (nextPart === -1 ? "Finish ▶" : `Finish part ${view.part + 1} ▶`) : isTopicCovered(r) ? "Next ▶" : "Skip for now ▶"}
         </button>
       </div>
       <div className="discuss-actions discuss-nav-more">
@@ -971,196 +465,6 @@ export const DiscussPage = ({
         </button>
       </div>
       <SafetyNote />
-    </div>
-  );
-};
-
-/** Shown on every view: what this is (and isn't), and where to get help (CO-11). */
-const SafetyNote = () => (
-  <aside className="discuss-safety" aria-label="Not therapy">
-    This is a conversation guide, not therapy or counselling. If you feel unsafe or are in crisis, in the
-    US call or text <strong>988</strong>, or the National Domestic Violence Hotline at{" "}
-    <strong>1-800-799-7233</strong> (text START to 88788). Outside the US, contact your local emergency
-    number or helplines.
-  </aside>
-);
-
-/**
- * "Prepare with AI" (spec CO-9, CO-10): shows exactly what would be sent, needs
- * everyone's agreement each time, then saves the suggestions with the notes.
- */
-const CoachPanel = ({
-  agenda,
-  people,
-  coach,
-  saved,
-  onSaved,
-}: {
-  agenda: Topic[];
-  people: number;
-  coach: CoachClient;
-  saved?: SavedCoachGuide;
-  onSaved: (guide: SavedCoachGuide) => void;
-}) => {
-  const [step, setStep] = useState<"idle" | "consent" | "working">("idle");
-  const [agreed, setAgreed] = useState(false);
-  const [error, setError] = useState<CoachError | null>(null);
-  const { request, ids, groups, omitted } = useMemo(() => buildCoachRequest(agenda, people), [agenda, people]);
-
-  const send = async () => {
-    setStep("working");
-    setError(null);
-    track("coach_requested", { topic_count: request.topics.length, people });
-    try {
-      const guide = await coach(request);
-      onSaved(saveGuide(guide, ids, Date.now(), groups));
-      track("coach_result", { outcome: "ok" });
-      setStep("idle");
-      setAgreed(false);
-    } catch (e) {
-      const failure = e instanceof CoachError ? e : new CoachError("failed");
-      track("coach_result", { outcome: failure.reason });
-      setError(failure);
-      setStep("consent");
-    }
-  };
-
-  if (step === "idle") {
-    return (
-      <section className="discuss-ai" aria-label="AI coach">
-        {saved ? (
-          <>
-            <h2>✦ Prepared with AI</h2>
-            {saved.opening && <p className="discuss-coach-opening">{saved.opening}</p>}
-            <p>Each topic has suggested questions for you two, alongside the built-in prompts.</p>
-            <button type="button" className="discuss-ai-button" onClick={() => setStep("consent")}>
-              Prepare again
-            </button>
-          </>
-        ) : (
-          <button type="button" className="discuss-ai-button" onClick={() => setStep("consent")}>
-            ✦ Prepare this conversation with AI
-          </button>
-        )}
-      </section>
-    );
-  }
-
-  return (
-    <section className="discuss-ai discuss-consent" aria-label="AI coach">
-      <h2>Prepare with AI</h2>
-      <p>
-        An AI (Anthropic's Claude, through OpenRouter) will suggest an opening and questions written for these topics. To do
-        that, <strong>this is all that's sent</strong>:
-      </p>
-      <ul className="discuss-consent-list">
-        {coachPreview(request).map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {omitted > 0 && (
-        <p>
-          The last {omitted} topics aren't included ({COACH_LIMITS.maxTopics} at most, to keep each preparation small).
-        </p>
-      )}
-      <p>
-        <strong>Never sent:</strong> names, notes, menu titles, or anything you write in this discussion.
-        It goes through our server, which doesn't log or keep it, then through OpenRouter to the AI
-        provider. Neither uses it for training. The suggestions are saved only in this browser, with
-        your notes.
-      </p>
-      <p>It's a conversation guide, not therapy, and it won't take sides or judge your answers.</p>
-      <label className="discuss-consent-check">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        <span>Everyone taking part agrees to send this.</span>
-      </label>
-      {error && (
-        <p className="discuss-coach-error" role="alert">
-          {coachFailureText(error)}
-        </p>
-      )}
-      <div className="discuss-actions">
-        <button type="button" className="button-primary" disabled={!agreed || step === "working"} onClick={send}>
-          {step === "working" ? "Preparing…" : "Prepare questions"}
-        </button>
-        <button type="button" disabled={step === "working"} onClick={() => setStep("idle")}>
-          Cancel
-        </button>
-      </div>
-    </section>
-  );
-};
-
-const SummaryItem = ({ topic, record, names }: { topic: Topic; record: TopicEntry; names: string[] }) => (
-  <li className="discuss-summary-item">
-    <span className="discuss-summary-swatches" aria-hidden="true">
-      {topic.values.map((v, i) => (
-        <span key={i} className={`swatch ${compareValueClass(v)}`} />
-      ))}
-    </span>
-    <div>
-      <strong>{topic.item}</strong> <span className="discuss-summary-group">· {topic.group}</span>
-      <span className="sr-only">
-        {" "}
-        ({topic.values.map((v, i) => `${names[i]}: ${COMPARE_VALUE_LABELS[compareValueClass(v)]}`).join(", ")})
-      </span>
-      {record.meanings && Object.values(record.meanings).some((said) => said.trim()) && (
-        <p className="discuss-summary-meaning">
-          {Object.entries(record.meanings)
-            .filter(([, said]) => said.trim())
-            .map(([i, said]) => `${names[Number(i)] ?? `Person ${Number(i) + 1}`}: ${said.trim()}`)
-            .join(" · ")}
-        </p>
-      )}
-      {record.note?.trim() && <p>{record.note}</p>}
-      {record.followUp?.trim() && (
-        <p className="discuss-next">
-          <strong>Next step:</strong> {record.followUp}
-        </p>
-      )}
-      {record.comments.filter((c) => !c.deleted).length > 0 && (
-        <p className="discuss-summary-comments">
-          💬 {record.comments.filter((c) => !c.deleted).length} comment
-          {record.comments.filter((c) => !c.deleted).length === 1 ? "" : "s"}
-        </p>
-      )}
-    </div>
-  </li>
-);
-
-/**
- * "Prepare with AI" for people who aren't supporters (DS-8): the coach is a thank-you
- * for supporters, so this says so and points to the Support page. Opening it is
- * counted (no parameters); nothing about the menus is sent.
- */
-const AiPrepTeaser = () => {
-  const [asked, setAsked] = useState(false);
-  return (
-    <div className="discuss-ai">
-      {asked ? (
-        <p role="status">
-          The AI coach prepares this conversation with you: questions for your specific answers, and
-          what to watch for. It's a thank-you for supporters, and only runs when everyone here agrees
-          to what's sent. Nothing about your menus was sent.{" "}
-          {platform().support && (
-            <Link to="/support" state={{ supportFrom: "coach" }}>
-              Support Wants &amp; Won'ts
-            </Link>
-          )}
-          {platform().support && " to turn it on."}
-        </p>
-      ) : (
-        <button
-          type="button"
-          className="discuss-ai-button"
-          onClick={() => {
-            track("ai_prep_interest");
-            setAsked(true);
-          }}
-        >
-          ✦ Prepare this conversation with AI (for supporters)
-        </button>
-      )}
     </div>
   );
 };
