@@ -262,6 +262,19 @@ button.button-primary {
   background: #c8495f;
   color: var(--c-white);
 }
+.delete-menu-button {
+  align-self: center;
+  color: var(--c-red);
+  background: var(--c-white);
+}
+.delete-menu-button:hover {
+  color: var(--c-white);
+  background: var(--c-red);
+}
+.delete-menu-confirm .delete-menu-button {
+  color: var(--c-white);
+  background: var(--c-red);
+}
 
 /* Small square icon buttons (✕ etc.) */
 .icon-button {

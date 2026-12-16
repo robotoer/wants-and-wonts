@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { SHORTCUTS } from "../menu/keyboard";
+import { useModalDialog } from "../lib/use-modal-dialog";
 import "./KeyboardHelp.css";
 
 /**
@@ -9,34 +10,19 @@ import "./KeyboardHelp.css";
  * whatever was focused before it opened.
  */
 export const KeyboardHelp = ({ onClose }: { onClose: () => void }) => {
+  const dialog = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeButton.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Tab") {
-        // Keep focus in the dialog: its only control is the close button.
-        e.preventDefault();
-        closeButton.current?.focus();
-        return;
-      }
-      if (e.key === "Escape" || e.key === "?") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useModalDialog(dialog, {
+    onClose,
+    initialFocus: () => closeButton.current,
+    extraCloseKeys: ["?"],
+  });
 
   return (
     <div className="keyboard-help-backdrop" onClick={onClose}>
       <div
+        ref={dialog}
         className="keyboard-help"
         role="dialog"
         aria-modal="true"

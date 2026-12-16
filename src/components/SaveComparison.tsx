@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { decodeCompareSlug, normalizeCompareEntry } from "../links/compare-slug";
 import { adoptOldDiscussion, findConversation, newConversation, saveConversation, useConversations } from "../conversation";
 import { platform } from "../platform";
 import { track } from "../analytics";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
 
 /**
  * On the Compare page: keep this comparison as a conversation in the Library, so you
@@ -15,7 +16,8 @@ export const SaveComparison = ({ entries }: { entries: string[] }) => {
     [entries]
   );
   const conversations = useConversations();
-  const [copied, setCopied] = useState(false);
+  const { isCopied, copyText } = useCopyFeedback();
+  const copied = isCopied();
   const saved = useMemo(
     () => (slugs.length >= 2 ? findConversation(slugs.map((s) => decodeCompareSlug(s)!), conversations) : null),
     [slugs, conversations]
@@ -51,15 +53,7 @@ export const SaveComparison = ({ entries }: { entries: string[] }) => {
       )}
       <button
         type="button"
-        onClick={async () => {
-          try {
-            await platform().copyText(compareUrl);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          } catch (e) {
-            console.error("Copy failed:", e);
-          }
-        }}
+        onClick={() => void copyText(compareUrl)}
       >
         {copied ? "Copied!" : "Copy link to this comparison"}
       </button>

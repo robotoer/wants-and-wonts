@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
 import { platform } from "../platform";
 import type { Live } from "./useLive";
 
@@ -20,7 +21,8 @@ const FAILURE: Record<string, string> = {
 
 /** Live sharing on the conversation page (NT-10…NT-16). */
 export const LivePanel = ({ live }: { live: Live }) => {
-  const [copied, setCopied] = useState(false);
+  const { isCopied, copyText } = useCopyFeedback();
+  const copied = isCopied();
   const [confirming, setConfirming] = useState(false);
   const { status, entry } = live;
 
@@ -114,15 +116,7 @@ export const LivePanel = ({ live }: { live: Live }) => {
             )}
             <button
               type="button"
-              onClick={async () => {
-                try {
-                  await platform().copyText(live.invite!);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                } catch (e) {
-                  console.error("Copy failed:", e);
-                }
-              }}
+              onClick={() => void copyText(live.invite!)}
             >
               {copied ? "Copied!" : "Copy invite link"}
             </button>
