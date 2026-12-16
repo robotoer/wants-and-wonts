@@ -1,5 +1,6 @@
 import { guideLinkKind, startGuidePage } from "./guide-page";
 import { GUIDE_PAGES } from "./guides";
+import { PRINT_SHEETS } from "./print-sheets";
 
 type AnalyticsWindow = Window & { dataLayer?: IArguments[]; gtag?: unknown };
 
@@ -37,6 +38,7 @@ describe("PR-6: guide pages say which kind of link was followed, never the link"
     expect(guideLinkKind("/", page)).toBe("home");
     expect(guideLinkKind("/relationship-boundaries-list/", page)).toBe("guide");
     expect(guideLinkKind(`${ORIGIN}/for-therapists/`, page)).toBe("guide");
+    expect(guideLinkKind("/pdf/relationship-menu.pdf", page)).toBe("pdf");
     expect(guideLinkKind("#questions", page)).toBe("other");
     expect(guideLinkKind("/define-the-relationship/", page)).toBe("other");
     expect(guideLinkKind("/library", page)).toBe("other");
@@ -94,7 +96,8 @@ describe("PR-6: every guide page is built, listed and measured", () => {
 
   it("gives every sitemap entry a lastmod date", () => {
     const entries = Object.values(sitemap)[0].match(/<url>.*?<\/url>/g) ?? [];
-    expect(entries.length).toBe(GUIDE_PAGES.length + 1);
+    // The home page, every guide, and every PDF (src/print-sheets.ts).
+    expect(entries.length).toBe(GUIDE_PAGES.length + 1 + PRINT_SHEETS.length);
     for (const entry of entries) expect(entry).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod><\/url>$/);
   });
 

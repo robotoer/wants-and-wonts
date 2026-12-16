@@ -1,0 +1,41 @@
+<!doctype html>
+<!--
+  One of the site's PDFs (src/print-sheets.ts), laid out with the printable menu's
+  print styles. `yarn pdfs` (design/render-pdfs.mjs) opens this through the Vite dev
+  server as print-sheet.html?file=<file> and prints it. It isn't part of the site.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Print sheet</title>
+    <link rel="stylesheet" href="/src/pages/Resources.css" />
+    <style>
+      /* A font any PDF reader can show and that can be embedded in a file we hand out. */
+      @media print {
+        .resource-page,
+        .resource-main .print-sheet h2,
+        .print-sheet h3,
+        .print-menu caption {
+          font-family: Arial, Helvetica, sans-serif;
+        }
+      }
+      .print-sheet .print-source a {
+        color: inherit;
+      }
+    </style>
+    <script type="module">
+      import { PRINT_SHEETS, printSheetHtml } from "/src/print-sheets.ts";
+
+      const file = new URLSearchParams(location.search).get("file");
+      const sheet = PRINT_SHEETS.find((s) => s.file === file);
+      if (!sheet) throw new Error(`No print sheet "${file}"`);
+      document.title = sheet.title;
+      document.querySelector("main").innerHTML = printSheetHtml(sheet);
+      await document.fonts.ready;
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </head>
+  <body class="resource-page">
+    <main class="resource-main"></main>
+  </body>
+</html>

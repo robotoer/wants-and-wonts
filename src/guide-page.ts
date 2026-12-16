@@ -28,6 +28,7 @@ export const guideLinkKind = (href: string, pageUrl: string): GuideLinkKind => {
   if (url.pathname === "/compare") return "compare";
   if (url.pathname === "/") return "home";
   if (isGuidePage(url.pathname)) return "guide";
+  if (url.pathname.startsWith("/pdf/")) return "pdf";
   return "other";
 };
 

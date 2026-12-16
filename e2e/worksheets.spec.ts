@@ -105,7 +105,7 @@ for (const guide of [
   },
   {
     path: "/non-escalator-relationship/",
-    heading: "The relationship escalator, and choosing each step on your own",
+    heading: "Non-escalator relationship menu: choose each step of the relationship escalator",
     start: "Start a non-escalator menu",
   },
   {
@@ -135,7 +135,7 @@ for (const guide of [
   },
   {
     path: "/printable-relationship-menu/",
-    heading: "Printable relationship menu: a free template to fill in by hand",
+    heading: "Printable relationship menu: a free PDF template to fill in by hand",
     start: "Fill it in online",
   },
 ]) {
@@ -186,6 +186,18 @@ test("the printable relationship menu prints only the menu, from its own button"
   await expect(print).toBeHidden();
   await expect(page.getByRole("link", { name: "Open this menu online", exact: true })).toBeHidden();
 });
+
+for (const guide of ["/printable-relationship-menu/", "/relationship-anarchy-smorgasbord/", worksheetPath]) {
+  test(`NV-5: the ${guide} guide offers a PDF to download`, async ({ page }) => {
+    await page.goto(guide);
+    const href = await page.getByRole("link", { name: "Download the PDF", exact: true }).getAttribute("href");
+    expect(href).toMatch(/^\/pdf\/[a-z-]+\.pdf$/);
+    const response = await page.request.get(href!);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+}
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });

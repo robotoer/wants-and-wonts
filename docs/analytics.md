@@ -45,7 +45,7 @@ GROUP BY network
 | --- | --- | --- |
 | `page_view` | Each page (path only) | `page_path` |
 | `landing_button_clicked` | A landing page button is used | `button_id`: `hero_start`, `hero_compare`, `hero_library` (My menus), `footer_start`, `footer_compare` |
-| `guide_link_clicked` | A link on a guide page is followed (PR-6) | `link_kind`: `template` (opens a template), `blank_menu`, `compare`, `guide` (another guide), `home`, `other` |
+| `guide_link_clicked` | A link on a guide page is followed (PR-6) | `link_kind`: `template` (opens a template), `blank_menu`, `compare`, `guide` (another guide), `pdf` (downloads a printable PDF), `home`, `other` |
 | `template_chosen` | A template is picked for a new menu | `template_id` (`romantic-starter`, `relationship-anarchy-smorgasbord`, `polyamory-agreements`, `off-the-escalator`, `close-friendship`, `early-dating`, `co-living-partnership`) |
 | `blank_menu_started` | "Blank menu" is picked | |
 | `reorder_mode_opened` | "↕ Reorder" was turned on in the editor | — |
