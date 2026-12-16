@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SharePane } from "./SharePane";
 import "./ShareDialog.css";
 import { openedFromState, track } from "../analytics";
 import { platform } from "../platform";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
+import { useModalDialog } from "../lib/use-modal-dialog";
 
 /**
  * Share dialog for a menu, laid out in the order people actually use the links:
@@ -32,7 +34,8 @@ export const ShareDialog = ({
   const dialog = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [theirs, setTheirs] = useState("");
-  const [inviteCopied, setInviteCopied] = useState(false);
+  const { isCopied, copyText } = useCopyFeedback();
+  const inviteCopied = isCopied();
   // After someone shares, quietly mention that they can support the project.
   const [shared, setShared] = useState(false);
   const onLinkCopied = (link_type: "template" | "menu" | "invite" | "menu_slug" | "template_slug") => {
@@ -44,39 +47,7 @@ export const ShareDialog = ({
   const { shareText, support } = platform();
 
   // Focus the dialog, keep Tab inside it, close on Escape, restore focus on close.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.querySelector<HTMLElement>("input, button")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab" || !dialog.current) return;
-      const focusable = Array.from(
-        dialog.current.querySelectorAll<HTMLElement>(
-          "a[href], button:not([disabled]), input, summary, [tabindex]:not([tabindex='-1'])"
-        )
-      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useModalDialog(dialog, { onClose });
 
   const compare = () => {
     const entries = [menuEncoded, theirs.trim()].filter(Boolean);
@@ -125,14 +96,7 @@ export const ShareDialog = ({
             <button
               type="button"
               onClick={async () => {
-                try {
-                  await platform().copyText(invite);
-                  setInviteCopied(true);
-                  onLinkCopied("invite");
-                  setTimeout(() => setInviteCopied(false), 1500);
-                } catch (e) {
-                  console.error("Copy failed:", e);
-                }
+                if (await copyText(invite)) onLinkCopied("invite");
               }}
             >
               {inviteCopied ? "Copied!" : "Copy invite message"}

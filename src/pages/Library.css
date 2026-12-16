@@ -18,16 +18,6 @@
   gap: 0.5rem;
 }
 
-.delete-menu-button {
-  align-self: center;
-  color: var(--c-red);
-  background: var(--c-white);
-}
-.delete-menu-button:hover {
-  color: var(--c-white);
-  background: var(--c-red);
-}
-
 .delete-menu-confirm {
   display: flex;
   align-items: center;
@@ -35,10 +25,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   color: var(--c-yellow);
-}
-.delete-menu-confirm .delete-menu-button {
-  color: var(--c-white);
-  background: var(--c-red);
 }
 
 .create-menu {
@@ -169,35 +155,4 @@
 .library-import-file:focus-within {
   outline: var(--px) solid var(--focus);
   outline-offset: 2px;
-}
-
-/* Saved conversations (spec CV-1). */
-.library-conversations {
-  margin-top: 2.5rem;
-}
-.library-conversations > ul {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-.library-conversation {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--c-shade);
-  border: var(--px) solid #000;
-  box-shadow: var(--drop);
-}
-.library-conversation-title {
-  flex: 1 1 100%;
-  font-weight: bold;
-  font-size: 1.3rem;
-  color: var(--c-yellow);
-}
-.library-conversation-meta {
-  flex: 1 1 16rem;
-  color: var(--c-mist);
 }

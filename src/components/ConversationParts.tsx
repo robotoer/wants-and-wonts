@@ -3,6 +3,7 @@
  * insights and per-person notes, conversation tips, and the dictation hint.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import "./CompareOverview.css";
 import {
   AREA_PROMPTS,
   AreaEntry,

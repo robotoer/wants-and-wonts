@@ -1,6 +1,8 @@
 import "./Discuss.css";
 import "../components/CompareOverview.css";
+import "../components/MenuItemCompare.css";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
 import {
   CoachClient,
   CoachError,
@@ -161,7 +163,7 @@ export const DiscussPage = ({
   const narrow = useNarrow();
   // Prototype: plan the talk one topic at a time first (src/flags.ts, `?triage=on`).
   const triage = flagOn("triage");
-  const [copied, setCopied] = useState<"summary" | "link" | null>(null);
+  const { copiedKey: copied, markCopied, copyText } = useCopyFeedback<"summary" | "link">();
   const [worksheetShareStatus, setWorksheetShareStatus] = useState<"copied" | "manual" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const record = conversation;
@@ -237,8 +239,7 @@ export const DiscussPage = ({
         if (!(await platform().shareText!({ title: conversation.title, text: message }))) return;
       } else {
         await platform().copyText(link);
-        setCopied("link");
-        setTimeout(() => setCopied(null), 1500);
+        markCopied("link");
       }
       track("conversation_shared", { method });
     } catch (e) {
@@ -726,13 +727,8 @@ export const DiscussPage = ({
             type="button"
             className="button-primary"
             onClick={async () => {
-              try {
-                await platform().copyText(summary);
-                setCopied("summary");
-                setTimeout(() => setCopied(null), 1500);
+              if (await copyText(summary, "summary")) {
                 track("discussion_summary_exported", { method: "copy" });
-              } catch (e) {
-                console.error("Copy failed:", e);
               }
             }}
           >

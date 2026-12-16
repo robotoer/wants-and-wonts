@@ -1,6 +1,5 @@
-import { useState } from "react";
 import "./SharePane.css";
-import { platform } from "../platform";
+import { useCopyFeedback } from "../lib/use-copy-feedback";
 
 /**
  * Configuragle component representing the sharing of a single line of text.
@@ -24,7 +23,8 @@ export const SharePane = ({
   /** Called after the value was copied (used for analytics). */
   onCopied?: () => void;
 }) => {
-  const [copied, setCopied] = useState(false);
+  const { isCopied, copyText } = useCopyFeedback();
+  const copied = isCopied();
   return (
     <div className="share-pane">
       {title && <h4 className="title">{title}</h4>}
@@ -41,14 +41,7 @@ export const SharePane = ({
         <button
           className="share-button"
           onClick={async () => {
-            try {
-              await platform().copyText(value);
-              setCopied(true);
-              onCopied?.();
-              setTimeout(() => setCopied(false), 1500);
-            } catch (e) {
-              console.error("Copy failed:", e);
-            }
+            if (await copyText(value)) onCopied?.();
           }}
           aria-label={title ? `Copy ${title.toLowerCase()}` : "Copy"}
         >
