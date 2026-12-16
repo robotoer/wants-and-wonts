@@ -6,13 +6,16 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Conversation } from "../conversation";
-import { BoxApi, LiveError, LiveFailure } from "./box-api";
-import { LiveEntry, LiveStore } from "./live-store";
-import { platform } from "../platform";
-import { endLive, inviteLink, needsPush, pullLive, pushLive, renewInvite, shareLive } from "./live-session";
-import { PushPrepared, disablePush, enablePush, forgetBrowserSubscriptionIfUnused, preparePush, pushSupport } from "./push";
 import { track } from "../analytics";
+import { Conversation } from "../conversation";
+import { createAsyncQueue } from "../lib/async-queue";
+import { BoxApi, LiveError, LiveFailure } from "./box-api";
+import { endLive, inviteLink, needsPush, pullLive, pushLive, renewInvite, shareLive } from "./live-session";
+import { LiveEntry, LiveStore } from "./live-store";
+import { forgetBrowserSubscriptionIfUnused } from "./push";
+import { NotifyState, useLiveNotify } from "./useLiveNotify";
+
+export type { NotifyState } from "./useLiveNotify";
 
 export type LiveDeps = {
   api: BoxApi;
@@ -32,8 +35,6 @@ export type LiveStatus =
 
 export const PULL_EVERY_MS = 2 * 60 * 1000;
 export const PUSH_AFTER_MS = 3000;
-
-export type NotifyState = "off" | "on" | "working" | "unsupported" | "home-screen" | "denied" | "unavailable" | "error";
 
 export type Live = {
   status: LiveStatus;
@@ -62,7 +63,8 @@ export const useLive = (
   entryRef.current = entry;
   const merged = useRef(onMerged);
   merged.current = onMerged;
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  /** Runs `work` after everything already queued (syncs, enabling or disabling push). */
+  const [enqueue] = useState(createAsyncQueue);
   /**
    * The newest entry, at once: work queued after this reads it, rather than the
    * copy from the last render. Without it, a pull that started before "Notify me"
@@ -72,14 +74,6 @@ export const useLive = (
     entryRef.current = next;
     setEntry(next);
   }, []);
-  /** Runs `work` after everything already queued (syncs, enabling or disabling push). */
-  const enqueue = useCallback(<T,>(work: () => Promise<T>): Promise<T> => {
-    const run = queue.current.then(work, work);
-    queue.current = run.catch(() => undefined);
-    return run;
-  }, []);
-  const prepared = useRef<PushPrepared | null>(null);
-  const [notifyWork, setNotifyWork] = useState<"idle" | "working" | "error" | "unavailable" | "denied">("idle");
 
   // Which box (if any) this conversation is shared in, on this device.
   useEffect(() => {
@@ -165,30 +159,14 @@ export const useLive = (
     };
   }, [live, sync]);
 
-  // Get push ready before any tap (Safari needs the subscribe call straight from it).
-  const support = typeof window === "undefined" ? "unsupported" : pushSupport();
-  useEffect(() => {
-    if (!deps || !live || support !== "ok" || prepared.current) return;
-    let cancelled = false;
-    preparePush(deps.api).then(
-      (p) => {
-        if (!cancelled) prepared.current = p;
-      },
-      (e) => !cancelled && setNotifyWork(e instanceof LiveError && e.reason === "push_unavailable" ? "unavailable" : "idle")
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [deps, live, support]);
-
-  const notifyState: NotifyState =
-    notifyWork === "working" || notifyWork === "error" || notifyWork === "unavailable" || notifyWork === "denied"
-      ? notifyWork
-      : support !== "ok"
-        ? support
-        : entry?.push
-          ? "on"
-          : "off";
+  const { notify, getPreparedRegistration } = useLiveNotify({
+    deps,
+    live,
+    entry,
+    entryRef,
+    commit,
+    enqueue,
+  });
 
   // Write this device's copy 3 seconds after the last local change.
   useEffect(() => {
@@ -199,54 +177,7 @@ export const useLive = (
 
   return {
     status,
-    notify: {
-      state: notifyState,
-      enable: () => {
-        const current = entryRef.current;
-        if (!deps || !current) return;
-        // Ask first, straight from the tap; then subscribe and register with the box.
-        // (In the store apps, the operating system asks inside enablePush.)
-        const permission: Promise<NotificationPermission> = platform().nativePush
-          ? Promise.resolve("granted")
-          : window.Notification.permission === "granted"
-            ? Promise.resolve("granted")
-            : window.Notification.requestPermission();
-        setNotifyWork("working");
-        void enqueue(async () => {
-          try {
-            if ((await permission) !== "granted") return setNotifyWork("denied");
-            const ready = prepared.current ?? (prepared.current = await preparePush(deps.api));
-            const next = await enablePush(deps, entryRef.current ?? current, ready);
-            commit(next);
-            setNotifyWork("idle");
-            track("notifications_enabled", { channel: "webpush" });
-          } catch (e) {
-            setNotifyWork(
-              e instanceof LiveError && e.reason === "push_unavailable"
-                ? "unavailable"
-                : e instanceof LiveError && e.reason === "permission_denied"
-                  ? "denied"
-                  : "error"
-            );
-          }
-        });
-      },
-      disable: async () => {
-        const current = entryRef.current;
-        if (!deps || !current) return;
-        setNotifyWork("working");
-        await enqueue(async () => {
-          try {
-            const ready = prepared.current;
-            commit(await disablePush(deps, entryRef.current ?? current, ready && "registration" in ready ? ready.registration : null));
-            setNotifyWork("idle");
-            track("notifications_disabled");
-          } catch {
-            setNotifyWork("error");
-          }
-        });
-      },
-    },
+    notify,
     entry,
     canShare: !!deps?.authorizeAccount,
     invite: entry ? inviteLink(origin, entry) : null,
@@ -280,10 +211,7 @@ export const useLive = (
         try {
           await endLive(deps, current);
           // The server dropped this box's subscriptions; drop the browser's if nothing else uses it.
-          const ready = prepared.current;
-          await forgetBrowserSubscriptionIfUnused(deps.store, ready && "registration" in ready ? ready.registration : null).catch(
-            () => undefined
-          );
+          await forgetBrowserSubscriptionIfUnused(deps.store, getPreparedRegistration()).catch(() => undefined);
           commit(null);
           setStatus({ state: "off" });
           track(current.isHost ? "live_stopped" : "live_left");
