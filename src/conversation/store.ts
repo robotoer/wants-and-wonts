@@ -149,7 +149,9 @@ export const listConversations = (): Conversation[] => {
 export const useConversations = (): Conversation[] => {
   const [conversations, setConversations] = useState<Conversation[]>(listConversations);
   useEffect(() => {
-    return subscribeConversations(() => setConversations(listConversations()));
+    const unsubscribe = subscribeConversations(() => setConversations(listConversations()));
+    setConversations(listConversations());
+    return unsubscribe;
   }, []);
   return conversations;
 };
