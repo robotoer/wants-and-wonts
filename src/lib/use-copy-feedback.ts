@@ -9,6 +9,7 @@ import { platform } from "../platform";
 export const useCopyFeedback = <K extends string = "copied">(timeoutMs = 1500) => {
   const [copiedKey, setCopiedKey] = useState<K | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -17,15 +18,22 @@ export const useCopyFeedback = <K extends string = "copied">(timeoutMs = 1500) =
     }
   }, []);
 
-  useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimer();
+    };
+  }, [clearTimer]);
 
   const markCopied = useCallback(
     (key: K = "copied" as K) => {
+      if (!mountedRef.current) return;
       clearTimer();
       setCopiedKey(key);
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
-        setCopiedKey(null);
+        if (mountedRef.current) setCopiedKey(null);
       }, timeoutMs);
     },
     [clearTimer, timeoutMs]

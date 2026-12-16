@@ -9,7 +9,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ConversationList } from "../components/ConversationList";
-import { CoachClient } from "../conversation/coach";
+import { CoachClient, createCoachClient } from "../conversation/coach";
+import { isSupporter, useSync } from "../sync/context";
+import { useSyncRuntime } from "../providers/Sync";
+import { createBoxApi } from "../live/box-api";
+import { createLiveStore } from "../live/live-store";
 import { decodeCompareSlug, normalizeCompareEntry } from "../links/compare-slug";
 import {
   Conversation,
@@ -352,4 +356,33 @@ export const TalkRoute = ({ coach, live }: { coach?: CoachClient; live?: LiveDep
 const LiveDiscussPage = ({ liveDeps, ...props }: Parameters<typeof DiscussPage>[0] & { liveDeps?: LiveDeps }) => {
   const live = useLive(liveDeps, props.conversation, props.onChange, platform().publicOrigin);
   return <DiscussPage {...props} live={liveDeps ? live : undefined} />;
+};
+
+/** The box API and this browser's live store, made once. */
+let services: Omit<LiveDeps, "authorizeAccount"> | null = null;
+const liveServices = () =>
+  (services ??= {
+    api: createBoxApi({ origin: platform().kind === "web" ? "" : platform().publicOrigin }),
+    store: createLiveStore(),
+  });
+
+/**
+ * Conversations and "Talk it through" (spec §7b, §7c), with the AI coach for
+ * supporters (docs/spec/coach.md): it signs its requests with sync's keys.
+ */
+export const ConnectedTalkRoute = () => {
+  const { state } = useSync();
+  const runtime = useSyncRuntime();
+  // Recomputed whenever sync's state changes, which includes the moment the runtime
+  // has its keys (the status can be known from storage before then).
+  const coach = useMemo(() => {
+    const authorize = isSupporter(state) ? runtime?.authorizer() : null;
+    return authorize ? createCoachClient({ origin: "", authorize }) : undefined;
+  }, [state, runtime]);
+  // Live sharing (docs/spec/notifications.md): anyone can join; only supporters can start one.
+  const live = useMemo((): LiveDeps => {
+    const authorize = isSupporter(state) ? runtime?.authorizer() : null;
+    return { ...liveServices(), authorizeAccount: authorize ?? null };
+  }, [state, runtime]);
+  return <TalkRoute coach={coach} live={live} />;
 };
