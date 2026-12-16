@@ -27,7 +27,7 @@ import {
   flattenComparison,
   matchesQuery,
 } from "../compare/compare-insights";
-import { buildAgenda } from "../discussion";
+import { buildAgenda } from "../conversation";
 import { CompareOverview } from "../components/CompareOverview";
 import { platform } from "../platform";
 

@@ -10,7 +10,7 @@ import {
   saveGuide,
   coachFailureText,
   COACH_LIMITS,
-} from "../coach";
+} from "../conversation/coach";
 import { Link } from "react-router-dom";
 import { track } from "../analytics";
 import { platform } from "../platform";
@@ -18,7 +18,7 @@ import { useNarrow } from "../use-narrow";
 import { flagOn } from "../flags";
 import { TalkTriage } from "../components/TalkTriage";
 import { COMPARE_VALUE_LABELS, compareValueClass } from "../model/compare";
-import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../discussion";
+import { GROUND_RULES, OUTCOMES, Outcome, Topic, topicLabel } from "../conversation";
 import {
   AREA_PROMPTS,
   Conversation,
@@ -44,7 +44,7 @@ import {
   updateTopic,
 } from "../conversation";
 import { isVagueItem } from "../menu/menu-specificity";
-import { tipFor, tipsIn } from "../conversation-tips";
+import { tipFor, tipsIn } from "../conversation/tips";
 import { AreaPanel, Comments, DictationHint, TipCard, TipsPanel, WhoAmI } from "../components/ConversationParts";
 import { LivePanel } from "../live/LivePanel";
 import { AgendaSettings, MenuNotes, hasMenuNotes } from "../components/AgendaSettings";

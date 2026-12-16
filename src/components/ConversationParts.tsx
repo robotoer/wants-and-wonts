@@ -14,8 +14,8 @@ import {
   deleteComment,
   updateAreaNotes,
 } from "../conversation";
-import { TIP_SOURCES, TIP_STAGES, Tip, tipsIn } from "../conversation-tips";
-import { currentDictationHint } from "../dictation";
+import { TIP_SOURCES, TIP_STAGES, Tip, tipsIn } from "../conversation/tips";
+import { currentDictationHint } from "../conversation/dictation";
 import { track } from "../analytics";
 
 const formatWhen = (at: number) =>

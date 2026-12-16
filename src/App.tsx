@@ -47,7 +47,7 @@ import { SyncSettingsRoute } from "./pages/SyncSettingsRoute";
 import { PairPage } from "./pages/Pair";
 import { GiftRoute } from "./pages/Gift";
 import { GIFT_PATH } from "./sync/gift-link";
-import { createCoachClient } from "./coach";
+import { createCoachClient } from "./conversation/coach";
 import { sameMenuContent } from "./storage/storage";
 import { isSupporter, useSync } from "./sync/context";
 import { useSyncRuntime } from "./providers/Sync";

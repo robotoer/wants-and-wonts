@@ -2,7 +2,7 @@ import { useState } from "react";
 import { track } from "../analytics";
 import { BUCKETS, Bucket } from "../compare/compare-focus";
 import { Conversation, ConversationSettings, MenuNotesView, bucketCounts, settingsOf, updateSettings } from "../conversation";
-import { Topic } from "../discussion";
+import { Topic } from "../conversation";
 
 /** The order buckets are offered in: what needs a talk first, then what you agree on. */
 const BUCKET_ORDER: Bucket[] = ["conflict", "talk", "open", "degree", "shared-want", "shared-maybe", "shared-soft-no", "shared-no"];

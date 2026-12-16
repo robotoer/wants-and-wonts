@@ -5,23 +5,21 @@ import {
   conversationAgenda,
   decodedMenus,
   deleteConversation,
-  listConversations,
+  isTopicCovered,
   loadMe,
   loadSeen,
   menuNames,
   unreadComments,
+  useConversations,
 } from "../conversation";
 import { track } from "../analytics";
 
 const covered = (c: Conversation) =>
-  conversationAgenda(c).filter((t) => {
-    const r = c.topics[t.key];
-    return !!r && (!!r.outcome || !!r.note?.trim() || !!r.followUp?.trim());
-  }).length;
+  conversationAgenda(c).filter((t) => isTopicCovered(c.topics[t.key])).length;
 
 /** Saved conversations, in the Library (spec CV-1). */
 export const ConversationList = () => {
-  const [conversations, setConversations] = useState(listConversations);
+  const conversations = useConversations();
   const [confirming, setConfirming] = useState<string | null>(null);
   if (conversations.length === 0) return null;
   return (
@@ -52,7 +50,6 @@ export const ConversationList = () => {
                     onClick={() => {
                       deleteConversation(c.id);
                       track("conversation_deleted");
-                      setConversations(listConversations());
                       setConfirming(null);
                     }}
                   >

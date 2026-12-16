@@ -1,19 +1,15 @@
 /**
- * A guided discussion of a comparison (spec §7b, DS-1..DS-8): an agenda of topics,
- * prompts for each, and the notes and outcomes people record. Pure functions; the
- * page stores the record in this browser only.
- *
- * The agenda is plain data on purpose, so it can later be prepared or enriched by an
- * AI assistant without changing the page.
+ * Guided discussion agenda (spec §7b, DS-1..DS-8): topic kinds, outcomes,
+ * deterministic prompts, and agenda building/ordering.
  */
 
-import { hashString } from "./lib/hash";
-import { RelationshipMenuItemValue } from "./model/menu";
-import { MenuComparison } from "./model/compare";
-import { answerGap, flattenComparison, GroupedItem } from "./compare/compare-insights";
-import { BUCKETS, Bucket, bucketOf } from "./compare/compare-focus";
-import { itemId } from "./compare/data-comparer";
-import { loadSavedGuide, SavedCoachGuide } from "./coach";
+import { hashString } from "../lib/hash";
+import { MenuComparison } from "../model/compare";
+import { answerGap, flattenComparison, GroupedItem } from "../compare/compare-insights";
+import { BUCKETS, Bucket, bucketOf } from "../compare/compare-focus";
+import { itemId } from "../compare/data-comparer";
+
+export { hashString };
 
 /**
  * Kinds of topic, in agenda order: start with something you share, then differences,
@@ -25,7 +21,7 @@ export type Topic = GroupedItem & {
   /** Stable id for this item (normalised group + item text). */
   key: string;
   kind: TopicKind;
-  /** Where people stand on it, in finer detail than `kind` (src/compare-focus.ts). */
+  /** Where people stand on it, in finer detail than `kind` (src/compare/compare-focus.ts). */
   bucket: Bucket;
   prompts: string[];
 };
@@ -111,8 +107,6 @@ export const GROUND_RULES = [
   "Anyone can pause or skip a topic. Nothing has to be decided today.",
 ];
 
-export { hashString };
-
 /** `count` prompts for a topic, chosen deterministically from its key. */
 export const promptsFor = (kind: TopicKind, key: string, count = 3, bucket?: Bucket): string[] => {
   const list = (bucket && AGREED_PROMPTS[bucket]) || PROMPTS[kind];
@@ -158,9 +152,9 @@ export const DEFAULT_AGENDA: AgendaOptions = {
 /**
  * The agenda for some options (DS-2, CV-15): shared wants (all of them, or up to
  * `warmUp`, Must haves first), then items everyone is unsure about, then shared
- * limits, then differences and conflicts (largest gap first), then items not
- * everyone answered; only buckets that are included. "Hardest first" reverses the
- * order of those groups. Ties keep menu order.
+ * soft nos, then shared limits, then differences and conflicts (largest gap first),
+ * then items not everyone answered; only buckets that are included. "Hardest first"
+ * reverses the order of those groups. Ties keep menu order.
  */
 export const agendaFor = (comparison: MenuComparison, options: AgendaOptions): Topic[] => {
   const items = flattenComparison(comparison).map((item, index) => ({ item, index, bucket: bucketOf(item.values) }));
@@ -201,26 +195,12 @@ export const buildAgenda = (comparison: MenuComparison, maxCelebrate = 2): Topic
 /** What people wrote down for one topic. */
 export type TopicRecord = { note?: string; outcome?: Outcome; followUp?: string };
 
-/** A discussion's notes, saved in this browser. */
-export type DiscussionRecord = {
-  version: 1;
-  startedAt: number;
-  updatedAt: number;
-  topics: Record<string, TopicRecord>;
-  /** Questions prepared by the AI coach, if anyone asked for them (CO-10). */
-  coach?: SavedCoachGuide;
-};
-
-export const emptyRecord = (now: number): DiscussionRecord => ({
-  version: 1,
-  startedAt: now,
-  updatedAt: now,
-  topics: Object.create(null),
-});
-
-/** Whether a topic has anything recorded. */
-export const isCovered = (record: TopicRecord | undefined) =>
+/** Whether a topic has anything recorded (outcome, note, or follow-up). */
+export const isTopicCovered = (record: Pick<TopicRecord, "outcome" | "note" | "followUp"> | undefined): boolean =>
   !!record && (!!record.outcome || !!record.note?.trim() || !!record.followUp?.trim());
+
+/** Backward-compatible alias for `isTopicCovered`. */
+export const isCovered = isTopicCovered;
 
 /**
  * Storage key for a discussion between these people: stable when answers change,
@@ -233,83 +213,3 @@ export const discussionKey = (menus: { title: string; person?: { name?: string }
       .sort()
       .join("\u0001")
   ).toString(36)}`;
-
-export const loadDiscussion = (key: string): DiscussionRecord | null => {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed?.version !== 1 || typeof parsed.topics !== "object" || !parsed.topics) return null;
-    const topics: Record<string, TopicRecord> = Object.create(null);
-    for (const [k, v] of Object.entries(parsed.topics as Record<string, TopicRecord>)) {
-      if (!v || typeof v !== "object") continue;
-      const outcome = OUTCOMES.some((o) => o.id === v.outcome) ? v.outcome : undefined;
-      topics[k] = {
-        ...(typeof v.note === "string" ? { note: v.note } : {}),
-        ...(outcome ? { outcome } : {}),
-        ...(typeof v.followUp === "string" ? { followUp: v.followUp } : {}),
-      };
-    }
-    const coach = loadSavedGuide(parsed.coach);
-    return {
-      version: 1,
-      startedAt: Number(parsed.startedAt) || Date.now(),
-      updatedAt: Number(parsed.updatedAt) || Date.now(),
-      topics,
-      ...(coach ? { coach } : {}),
-    };
-  } catch {
-    return null;
-  }
-};
-
-export const saveDiscussion = (key: string, record: DiscussionRecord) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(record));
-  } catch (e) {
-    console.error("Couldn't save discussion notes:", e);
-  }
-};
-
-const ANSWER_LABEL: Record<RelationshipMenuItemValue, string> = {
-  "must-have": "Must have",
-  "like-to-have": "Like to have",
-  maybe: "Maybe",
-  "soft-no": "Soft no",
-  "off-limits": "Off limits",
-};
-
-/** A plain-text (Markdown) summary of the discussion, for copying or saving. */
-export const discussionSummary = (
-  agenda: Topic[],
-  record: DiscussionRecord,
-  names: string[],
-  date = new Date(record.updatedAt)
-): string => {
-  const lines = [
-    `# Our relationship menu discussion`,
-    ``,
-    `${names.join(", ")} · ${date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`,
-    ``,
-  ];
-  for (const outcome of [...OUTCOMES, { id: undefined, label: "Not settled yet", hint: "" }]) {
-    const topics = agenda.filter(
-      (t) => isCovered(record.topics[t.key]) && record.topics[t.key]?.outcome === outcome.id
-    );
-    if (topics.length === 0) continue;
-    lines.push(`## ${outcome.label}`, ``);
-    for (const t of topics) {
-      const r = record.topics[t.key]!;
-      const answers = t.values
-        .map((v, i) => `${names[i] ?? `Menu ${i + 1}`}: ${v ? ANSWER_LABEL[v] : v === null ? "not on menu" : "no answer"}`)
-        .join("; ");
-      lines.push(`- **${t.item}** (${t.group}). ${answers}`);
-      if (r.note?.trim()) lines.push(`  - Notes: ${r.note.trim().replace(/\s*\n\s*/g, " ")}`);
-      if (r.followUp?.trim()) lines.push(`  - Next step: ${r.followUp.trim().replace(/\s*\n\s*/g, " ")}`);
-    }
-    lines.push(``);
-  }
-  const skipped = agenda.filter((t) => !isCovered(record.topics[t.key])).length;
-  if (skipped > 0) lines.push(`_${skipped} topic${skipped === 1 ? "" : "s"} not discussed yet._`, ``);
-  return lines.join("\n");
-};

@@ -6,11 +6,20 @@
  * browser only.
  */
 
-import type { ComparedMenuItemValue } from "./model/compare";
-import type { Topic } from "./discussion";
+import type { ComparedMenuItemValue } from "../model/compare";
+import type { Topic } from "./agenda";
+import {
+  COACH_MAX_TOPICS,
+  MAX_AREA_INSIGHT_CHARS,
+  SavedCoachGuide,
+  loadSavedGuide,
+  toAreaMap,
+} from "./coach-guide";
+
+export { MAX_AREA_INSIGHT_CHARS, loadSavedGuide, type SavedCoachGuide };
 
 /** Must match server/src/coach.ts. */
-export const COACH_LIMITS = { maxTopics: 15, maxItemChars: 160, maxGroupChars: 80, maxPeople: 6 } as const;
+export const COACH_LIMITS = { maxTopics: COACH_MAX_TOPICS, maxItemChars: 160, maxGroupChars: 80, maxPeople: 6 } as const;
 
 type Answer = "must-have" | "like-to-have" | "maybe" | "soft-no" | "off-limits" | "no answer" | "not on menu";
 export type CoachRequest = {
@@ -25,18 +34,6 @@ export type CoachGuide = {
   topics: { id: string; about: string; questions: string[] }[];
   closing: string;
 };
-/** What's kept with the discussion: the guide, keyed by topic key instead of request id. */
-export type SavedCoachGuide = {
-  createdAt: number;
-  opening: string;
-  closing: string;
-  topics: Record<string, { about: string; questions: string[] }>;
-  /** Insight per area, keyed by the exact group text of the comparison. Absent in older saves. */
-  areas?: Record<string, string>;
-};
-
-/** Longest saved area insight (the server caps at 300). */
-export const MAX_AREA_INSIGHT_CHARS = 300;
 
 const toAnswer = (value: ComparedMenuItemValue): Answer =>
   value === null ? "not on menu" : value === undefined ? "no answer" : value;
@@ -87,25 +84,6 @@ export const coachPreview = (request: CoachRequest) =>
   );
 
 /**
- * Area insights as a map from group text, keeping the first insight per group (at
- * most one per possible topic); anything that isn't a non-empty string is dropped.
- * Undefined when there are none.
- */
-const toAreaMap = (entries: [unknown, unknown][]): Record<string, string> | undefined => {
-  const areas: Record<string, string> = Object.create(null);
-  let count = 0;
-  for (const [group, insight] of entries) {
-    if (count >= COACH_LIMITS.maxTopics) break;
-    if (typeof group !== "string" || typeof insight !== "string" || Object.hasOwn(areas, group)) continue;
-    const text = insight.trim().slice(0, MAX_AREA_INSIGHT_CHARS);
-    if (!text) continue;
-    areas[group] = text;
-    count++;
-  }
-  return count ? areas : undefined;
-};
-
-/**
  * Re-keys a guide by agenda topic key, for saving with the discussion. Area
  * insights are keyed by the comparison's group text: pass `groups` from
  * buildCoachRequest to map each sent group back to it (without it, the sent text
@@ -131,22 +109,6 @@ export const saveGuide = (
     )
   );
   return { createdAt: now, opening: guide.opening, closing: guide.closing, topics, ...(areas ? { areas } : {}) };
-};
-
-/** Reads a saved guide back from storage, dropping anything malformed. */
-export const loadSavedGuide = (raw: unknown): SavedCoachGuide | undefined => {
-  const v = raw as Partial<SavedCoachGuide> | null;
-  if (!v || typeof v !== "object" || typeof v.opening !== "string" || typeof v.closing !== "string") return undefined;
-  const topics: SavedCoachGuide["topics"] = Object.create(null);
-  for (const [key, t] of Object.entries(v.topics ?? {})) {
-    if (!t || typeof t.about !== "string" || !Array.isArray(t.questions)) continue;
-    const questions = t.questions.filter((q): q is string => typeof q === "string").slice(0, 3);
-    if (questions.length) topics[key] = { about: t.about, questions };
-  }
-  const rawAreas: unknown = v.areas;
-  const areas =
-    rawAreas && typeof rawAreas === "object" && !Array.isArray(rawAreas) ? toAreaMap(Object.entries(rawAreas)) : undefined;
-  return { createdAt: Number(v.createdAt) || 0, opening: v.opening, closing: v.closing, topics, ...(areas ? { areas } : {}) };
 };
 
 /** Why a coach request didn't work, in words people can act on. */
