@@ -1,237 +1,47 @@
 /**
- * Page that displays a single relationship menu.
+ * Page that displays and edits a single relationship menu.
  */
 
 import "./Menu.css";
-import {
-  Fragment,
-  KeyboardEvent,
-  Suspense,
-  lazy,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { track } from "../analytics";
+import { HomeScreenHint } from "../components/HomeScreenHint";
+import { KeyboardHelp } from "../components/KeyboardHelp";
 import { MenuGroup } from "../components/MenuGroup";
 import { MenuItem } from "../components/MenuItem";
-import { Person, RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
-import { MenuChange } from "../menu/menu-editing";
-import { SaveState } from "../storage/autosave";
-import { KeyAction, PREFERENCE_CYCLE, SEQUENCE_TIMEOUT_MS, resolveKey } from "../menu/keyboard";
-import { KeyboardHelp } from "../components/KeyboardHelp";
-import {
-  GROUP_TEMPLATES,
-  MENU_TEMPLATES,
-  MenuTemplate,
-  templateItemCount,
-} from "../menu/templates";
-import { ShareDialog } from "../components/ShareDialog";
 import { MenuQuiz } from "../components/MenuQuiz";
-import { EntryMode, defaultEntryMode, saveEntryMode, savedEntryMode } from "../menu/entry-mode";
-import { useNarrow } from "../use-narrow";
-import { track } from "../analytics";
-import { Link } from "react-router-dom";
-import { useAfterSave } from "../storage/persistence";
+import { ShareDialog } from "../components/ShareDialog";
+import {
+  GroupTitle,
+  MenuTitle,
+  PersonFields,
+  SaveIndicator,
+  SaveStatus,
+} from "../components/menu-editor/MenuHeaderControls";
+import { MenuTemplatePicker } from "../components/menu-editor/MenuTemplatePicker";
+import { MenuToolbar } from "../components/menu-editor/MenuToolbar";
+import { useMenuKeyboardNav } from "../components/menu-editor/useMenuKeyboardNav";
 import { createDict } from "../lib/dict";
 import { validateItemToGroup } from "../menu/editor-model";
-import { HomeScreenHint } from "../components/HomeScreenHint";
-import { TemplateSuggestion } from "../components/TemplateSuggestion";
+import { EntryMode, defaultEntryMode, saveEntryMode, savedEntryMode } from "../menu/entry-mode";
+import { MenuChange } from "../menu/menu-editing";
+import { GROUP_TEMPLATES, MenuTemplate } from "../menu/templates";
+import { Person, RelationshipMenu, RelationshipMenuItemValue } from "../model/menu";
 import { platform } from "../platform";
+import { useAfterSave } from "../storage/persistence";
+import { useNarrow } from "../use-narrow";
 
-/** Where focus goes after an edit: a row, its text field, or its ▲/▼ (ED-23). */
-type FocusMode = "row" | "input" | "move-up" | "move-down";
+export type { SaveStatus } from "../components/menu-editor/MenuHeaderControls";
 
 /** "Just for fun" (docs/spec/insights.md), downloaded on its own so the main bundle stays small. */
 const MenuInsights = lazy(() =>
   import("../components/MenuInsights").then((m) => ({ default: m.MenuInsights }))
 );
 
-/**
- * Renders an input element for the menu title.
- *
- * @component
- * @param {React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>} props - The input element props.
- * @param {string} props.className - The class name for the input element.
- * @param {string} props.placeholder - The placeholder text for the input element.
- * @param {React.InputHTMLAttributes<HTMLInputElement>} props.params - Additional parameters for the input element.
- * @returns {JSX.Element} The rendered input element.
- */
-const MenuTitle = ({
-  className,
-  placeholder,
-  ...params
-}: React.DetailedHTMLProps<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  HTMLInputElement
->) => (
-  <input
-    className={className ? `menu-title ${className}` : "menu-title"}
-    placeholder={placeholder || "Menu title"}
-    {...params}
-  />
-);
-
-/**
- * Input for a group's name.
- *
- * Keeps a local draft so a name that is already used by another group can be shown
- * (with a warning) without being applied: groups are keyed by name, so applying it
- * would overwrite the other group.
- *
- * @param value - The group's current name ("" for the "new group" input).
- * @param takenNames - Names used by other groups.
- * @param isNew - Whether this is the trailing "new group" input (an empty name is not committed).
- * @param onCommit - Called with the new name once it is valid.
- */
-const GroupTitle = ({
-  id,
-  value,
-  takenNames,
-  isNew = false,
-  onCommit,
-}: {
-  id?: string;
-  value: string;
-  takenNames: string[];
-  isNew?: boolean;
-  onCommit: (name: string) => void;
-}) => {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const taken = draft !== value && takenNames.includes(draft);
-  return (
-    <>
-      <input
-        id={id}
-        className="new-group-title"
-        placeholder="New group"
-        value={draft}
-        aria-invalid={taken || undefined}
-        aria-describedby={taken && id ? `${id}-error` : undefined}
-        onChange={(e) => {
-          const next = e.target.value;
-          setDraft(next);
-          if (next === value || takenNames.includes(next)) return;
-          if (isNew && next === "") return;
-          onCommit(next);
-        }}
-      />
-      {taken && (
-        <span id={id ? `${id}-error` : undefined} className="group-title-error">
-          A group with this name already exists
-        </span>
-      )}
-    </>
-  );
-};
-
-export type SaveStatus = SaveState | "title-taken";
-
-const SAVE_LABELS: { [status: string]: string } = {
-  pending: "Saving…",
-  saving: "Saving…",
-  saved: "Saved",
-  error: "Couldn't save",
-  "title-taken": "Another menu already has this title. Rename to save.",
-};
-
-/** Shows whether the menu's latest changes are saved. */
-const SaveIndicator = ({ status }: { status?: SaveStatus }) =>
-  status && SAVE_LABELS[status] ? (
-    <span
-      className={`save-status save-status-${status}`}
-      role="status"
-      aria-live="polite"
-    >
-      {SAVE_LABELS[status]}
-    </span>
-  ) : null;
-
-/**
- * Optional "who is this menu for" fields. Shared in the menu link (so a comparison
- * can show who's who) but never in the template link.
- */
-const PersonFields = ({
-  person,
-  onChange,
-  defaultOpen = false,
-}: {
-  person: Person;
-  onChange: (person: Person) => void;
-  defaultOpen?: boolean;
-}) => {
-  const hasAny = Boolean(person.name?.trim() || person.pronouns?.trim() || person.note?.trim());
-  const [isOpen, setIsOpen] = useState(() => defaultOpen || hasAny);
-  const prevHasAny = useRef(hasAny);
-  useEffect(() => {
-    if (defaultOpen || (hasAny && !prevHasAny.current)) {
-      setIsOpen(true);
-    }
-    prevHasAny.current = hasAny;
-  }, [defaultOpen, hasAny]);
-  const summaryParts = [person.name?.trim(), person.pronouns?.trim()].filter(Boolean);
-  return (
-    <details
-      className="person-disclosure"
-      open={isOpen}
-      onToggle={(e) => setIsOpen(e.currentTarget.open)}
-    >
-      <summary>
-        <span>Whose menu is this?</span>
-        <span className="person-summary-value">
-          {summaryParts.length > 0 ? summaryParts.join(" · ") : "optional"}
-        </span>
-      </summary>
-      <fieldset className="person-fields">
-        <legend className="sr-only">Whose menu is this? (optional)</legend>
-        <label>
-          <span>Your name</span>
-          <input
-            value={person.name ?? ""}
-            maxLength={60}
-            placeholder="e.g. Sam"
-            onChange={(e) => onChange({ ...person, name: e.target.value })}
-          />
-        </label>
-        <label>
-          <span>Pronouns</span>
-          <input
-            value={person.pronouns ?? ""}
-            maxLength={30}
-            placeholder="e.g. they/them"
-            onChange={(e) => onChange({ ...person, pronouns: e.target.value })}
-          />
-        </label>
-        <label className="person-note">
-          <span>Note</span>
-          <input
-            value={person.note ?? ""}
-            maxLength={280}
-            placeholder="Anything to add, like what you're looking for"
-            onChange={(e) => onChange({ ...person, note: e.target.value })}
-          />
-        </label>
-        <p className="person-hint">Included in your menu link, never in the template link.</p>
-      </fieldset>
-    </details>
-  );
-};
-
 /** Counter for keys of the trailing "new item" row, which become the new item's id. */
 let nextPendingItemId = 0;
 
-/**
- * Represents the menu page component.
- *
- * @param title - The title of the menu.
- * @param menu - The relationship menu.
- * @param menuEncoded - The encoded string representation of the menu.
- * @param templateEncoded - The encoded string representation of the template.
- * @param onChange - The callback function for handling menu changes.
- * @param onChangeTitle - The callback function for handling title changes.
- * @returns The rendered menu page component.
- */
 export const MenuPage = ({
   title,
   menu,
@@ -324,6 +134,7 @@ export const MenuPage = ({
     setDeletedGroupNotice(null);
     onRedo?.();
   };
+
   // Once a save succeeded: ask the browser to keep storage, and maybe suggest the
   // Home Screen on iPhone/iPad Safari (SV-11, SV-12).
   const { showHomeScreenHint } = useAfterSave(saveStatus);
@@ -334,7 +145,6 @@ export const MenuPage = ({
   const pendingItemIdFor = (group: string) =>
     (pendingItemIds.current[group] ??= `new_${++nextPendingItemId}`);
 
-  // ---- Keyboard controls (see src/keyboard.ts) ----
   const pageRef = useRef<HTMLDivElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const openHelp = () => {
@@ -354,47 +164,21 @@ export const MenuPage = ({
     if (remember) saveEntryMode(next);
     if (next === "quiz") setReordering(false);
   };
-  const sequence = useRef<{ key: string; at: number } | null>(null);
-  // Row to focus after the next render (rows can move or disappear on edits).
-  // `index` is a fallback for when that row no longer exists (e.g. undo removed it).
-  const focusAfterRender = useRef<{
-    rowKey: string;
-    mode: FocusMode;
-    index?: number;
-  } | null>(null);
 
-  const rowElements = () =>
-    Array.from(
-      pageRef.current?.querySelectorAll<HTMLElement>("[data-row-key]") ?? []
-    );
-
-  const focusRow = (row: HTMLElement | undefined, mode: FocusMode) => {
-    if (!row) return;
-    if (mode === "move-up" || mode === "move-down") {
-      // The same ▲/▼ on the moved row, so it can be pressed again; at an end, the other one.
-      const [want, other] = mode === "move-up" ? ["up", "down"] : ["down", "up"];
-      const button =
-        row.querySelector<HTMLButtonElement>(`[data-move="${want}"]:not(:disabled)`) ??
-        row.querySelector<HTMLButtonElement>(`[data-move="${other}"]`);
-      if (button) {
-        button.focus();
-        button.scrollIntoView?.({ block: "nearest" });
-        return;
-      }
-    }
-    if (mode === "input") {
-      // The row's first text field: an item's textarea, or a group title's input.
-      const input = row.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
-      if (input) {
-        input.focus();
-        const end = input.value.length;
-        input.setSelectionRange?.(end, end);
-        return;
-      }
-    }
-    row.focus();
-    row.scrollIntoView?.({ block: "nearest" });
-  };
+  const { focusAfterRender, onKeyDown } = useMenuKeyboardNav({
+    pageRef,
+    menu,
+    groupNames,
+    disabled: helpOpen || shareOpen,
+    pendingItemIdFor,
+    makeGroupBlockedReason,
+    retainIfFiltered,
+    handleEdit,
+    deleteGroup,
+    handleUndo,
+    handleRedo,
+    openHelp,
+  });
 
   /** ED-7 from the ▲▼ buttons: the same moves as Shift+J / Shift+K. */
   const moveItem = (group: string, itemIndex: number, rowKey: string, offset: 1 | -1) => {
@@ -406,263 +190,28 @@ export const MenuPage = ({
     handleEdit({ kind: "move-group", group, offset });
   };
 
-  useLayoutEffect(() => {
-    const target = focusAfterRender.current;
-    if (!target) return;
-    focusAfterRender.current = null;
-    const rows = rowElements();
-    const match = rows.find((row) => row.dataset.rowKey === target.rowKey);
-    const fallback =
-      target.index === undefined
-        ? undefined
-        : rows[Math.min(target.index, rows.length - 1)];
-    focusRow(match ?? fallback, target.mode);
-  });
-
-  // Pressing j/k (or ?) with nothing focused starts keyboard navigation.
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.target !== document.body || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "?") {
-        e.preventDefault();
-        openHelp();
-      } else if (e.key === "j" || e.key === "k") {
-        e.preventDefault();
-        focusRow(rowElements()[0], "row");
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
-  const perform = (action: KeyAction, row: HTMLElement) => {
-    const rows = rowElements();
-    const index = rows.indexOf(row);
-    const kind = row.dataset.rowKind;
-    const groupIndex = Number(row.dataset.groupIndex);
-    const group = Number.isNaN(groupIndex) ? undefined : groupNames[groupIndex];
-    const itemIndex = Number(row.dataset.itemIndex);
-    const item = kind === "item" && group !== undefined ? menu[group][itemIndex] : undefined;
-    const isHeader = (r: HTMLElement) =>
-      r.dataset.rowKind === "group" || r.dataset.rowKind === "new-group";
-    const byKey = (key: string) => rows.find((r) => r.dataset.rowKey === key);
-
-    switch (action.type) {
-      case "next":
-        return focusRow(rows[index + 1], "row");
-      case "prev":
-        return focusRow(rows[index - 1], "row");
-      case "first":
-        return focusRow(rows[0], "row");
-      case "last":
-        return focusRow(rows[rows.length - 1], "row");
-      case "next-group":
-        return focusRow(rows.slice(index + 1).find(isHeader), "row");
-      case "prev-group":
-        return focusRow(rows.slice(0, index).reverse().find(isHeader), "row");
-      case "edit":
-        return focusRow(row, "input");
-      case "stop-editing":
-        return focusRow(row, "row");
-      case "next-row-input":
-        return focusRow(rows[index + 1], "input");
-      case "prev-row-input":
-        return focusRow(rows[index - 1], "input");
-      case "set-preference":
-        if (item && group !== undefined && item.item.trim()) {
-          retainIfFiltered(row.dataset.rowKey, action.value);
-          handleEdit({ kind: "item", group, itemIndex, value: { value: action.value } });
-        }
-        return;
-      case "cycle-preference":
-        if (item && group !== undefined && item.item.trim()) {
-          const n = PREFERENCE_CYCLE.length;
-          const at = PREFERENCE_CYCLE.indexOf(item.value);
-          const value = PREFERENCE_CYCLE[(at + action.direction + n) % n];
-          retainIfFiltered(row.dataset.rowKey, value);
-          handleEdit({ kind: "item", group, itemIndex, value: { value } });
-        }
-        return;
-      case "new-item":
-        if (group === undefined) return focusRow(row, "input");
-        return focusRow(byKey(pendingItemIdFor(group)), "input");
-      case "new-group":
-        return focusRow(byKey("new-group"), "input");
-      case "move":
-        if (item && group !== undefined) {
-          focusAfterRender.current = { rowKey: row.dataset.rowKey!, mode: "row" };
-          handleEdit({ kind: "move-item", group, itemIndex, offset: action.offset });
-        } else if (kind === "group" && group !== undefined) {
-          const to = groupIndex + action.offset;
-          if (to >= 0 && to < groupNames.length) {
-            focusAfterRender.current = { rowKey: `group-${to}`, mode: "row" };
-            handleEdit({ kind: "move-group", group, offset: action.offset });
-          }
-        }
-        return;
-      case "delete":
-        if (item && group !== undefined) {
-          const neighbour = rows[index + 1] ?? rows[index - 1];
-          if (neighbour) {
-            focusAfterRender.current = { rowKey: neighbour.dataset.rowKey!, mode: "row" };
-          }
-          handleEdit({ kind: "item", group, itemIndex });
-        } else if (kind === "group" && group !== undefined) {
-          focusAfterRender.current = {
-            rowKey: groupIndex < groupNames.length - 1 ? `group-${groupIndex}` : "new-group",
-            mode: "row",
-          };
-          deleteGroup(group);
-        }
-        return;
-      case "note": {
-        if (!item) return;
-        const toggle = row.querySelector<HTMLButtonElement>(".menu-item-note-toggle");
-        const field = row.querySelector<HTMLInputElement>(".menu-item-note input");
-        if (field) field.focus();
-        else toggle?.click(); // opens the note field and focuses it
-        return;
-      }
-      case "make-group":
-        if (item && group !== undefined && !makeGroupBlockedReason(item.item)) {
-          focusAfterRender.current = { rowKey: `group-${groupIndex + 1}`, mode: "row" };
-          handleEdit({ kind: "item-to-group", group, itemIndex });
-        }
-        return;
-      case "undo":
-      case "redo":
-        focusAfterRender.current = { rowKey: row.dataset.rowKey!, mode: "row", index };
-        return action.type === "undo" ? handleUndo() : handleRedo();
-      case "help":
-        return openHelp();
-    }
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (helpOpen || shareOpen || e.nativeEvent.isComposing) return;
-    const target = e.target as HTMLElement;
-    const row = target.closest<HTMLElement>("[data-row-key]");
-    if (!row) return;
-    if (target.tagName === "SELECT" || target.tagName === "BUTTON") {
-      // Let the picker and buttons handle their own keys; Esc returns to the row.
-      if (e.key === "Escape") {
-        e.preventDefault();
-        focusRow(row, "row");
-      }
-      return;
-    }
-    const mode = target === row ? "row" : "input";
-    const now = Date.now();
-    const pending =
-      sequence.current && now - sequence.current.at < SEQUENCE_TIMEOUT_MS
-        ? sequence.current.key
-        : null;
-    const { action, pending: nextPending } = resolveKey(e, mode, pending);
-    sequence.current = nextPending ? { key: nextPending, at: now } : null;
-    if (nextPending) e.preventDefault();
-    if (!action) return;
-    e.preventDefault();
-    perform(action, row);
-  };
   if (pickingTemplate) {
-    const hasHistory = Boolean((onUndo && canUndo) || (onRedo && canRedo));
     return (
-      <div className="menu-editor menu-editor-onboarding">
-        {notice && (
-          <div className="menu-notice" role="status">
-            <span>{notice}</span>
-            {onDismissNotice && (
-              <button type="button" onClick={onDismissNotice} aria-label="Dismiss notice">
-                ✕
-              </button>
-            )}
-          </div>
-        )}
-        {showHomeScreenHint && (
-          <div className="menu-tip">
-            <HomeScreenHint hasMenus />
-          </div>
-        )}
-        {hasHistory && (
-          <div className="template-picker-history">
-            {onUndo && (
-              <button
-                type="button"
-                className="menu-undo"
-                disabled={!canUndo}
-                onClick={handleUndo}
-                title="Undo (u / Ctrl+Z)"
-              >
-                Undo
-              </button>
-            )}
-            {onRedo && (
-              <button
-                type="button"
-                className="menu-redo"
-                disabled={!canRedo}
-                onClick={handleRedo}
-                title="Redo (Ctrl+Y)"
-              >
-                Redo
-              </button>
-            )}
-          </div>
-        )}
-        <section className="template-picker" aria-labelledby="template-picker-title">
-          <h1 id="template-picker-title">Pick a starting point</h1>
-          <p className="template-picker-lead">
-            Starting from a template is the easiest way to cover topics people often forget
-            to ask about. You can rename, reorder, add or remove anything afterwards.
-          </p>
-          <div className="template-cards">
-            {MENU_TEMPLATES.map((template) => (
-              <button
-                key={template.id}
-                type="button"
-                className={
-                  template.id === "romantic-starter"
-                    ? "template-card template-card-featured"
-                    : "template-card"
-                }
-                onClick={() => {
-                  setDeletedGroupNotice(null);
-                  onUseTemplate(template);
-                }}
-              >
-                {template.id === "romantic-starter" && (
-                  <span className="template-card-badge">Popular starter</span>
-                )}
-                <span className="template-card-name">{template.name}</span>
-                <span className="template-card-description">{template.description}</span>
-                <span className="template-card-count">
-                  {Object.keys(template.groups).length} groups · {templateItemCount(template)}{" "}
-                  items
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="template-blank-row">
-            <button
-              type="button"
-              className="template-card template-card-blank"
-              onClick={() => {
-                track("blank_menu_started");
-                // Typing your own groups and items happens in the full list.
-                if (chosenMode === "quiz") chooseMode("list", false);
-                focusAfterRender.current = { rowKey: "new-group", mode: "input" };
-                setEditorStarted(true);
-              }}
-            >
-              <span className="template-card-name">Blank menu</span>
-              <span className="template-card-description">
-                Start from nothing and type your own groups and items.
-              </span>
-            </button>
-          </div>
-          {platform().kind === "web" && <TemplateSuggestion />}
-        </section>
-      </div>
+      <MenuTemplatePicker
+        notice={notice}
+        onDismissNotice={onDismissNotice}
+        showHomeScreenHint={showHomeScreenHint}
+        onUndo={onUndo ? handleUndo : undefined}
+        onRedo={onRedo ? handleRedo : undefined}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onSelectTemplate={(template) => {
+          setDeletedGroupNotice(null);
+          onUseTemplate(template);
+        }}
+        onStartBlank={() => {
+          track("blank_menu_started");
+          // Typing your own groups and items happens in the full list.
+          if (chosenMode === "quiz") chooseMode("list", false);
+          focusAfterRender.current = { rowKey: "new-group", mode: "input" };
+          setEditorStarted(true);
+        }}
+      />
     );
   }
 
@@ -684,119 +233,35 @@ export const MenuPage = ({
         />
         <SaveIndicator status={saveStatus} />
       </div>
-      <div className="menu-toolbar">
-        {groupNames.length === 0 && onUseTemplate && (
-          <button
-            type="button"
-            className="menu-back-templates"
-            onClick={() => {
-              setDeletedGroupNotice(null);
-              setEditorStarted(false);
-            }}
-          >
-            ← Browse templates
-          </button>
-        )}
-        {groupNames.length > 0 && (
-          <div className="entry-mode" role="group" aria-label="How to answer">
-            <button type="button" aria-pressed={mode === "quiz"} onClick={() => chooseMode("quiz")}>
-              One at a time
-            </button>
-            <button type="button" aria-pressed={mode === "list"} onClick={() => chooseMode("list")}>
-              Full list
-            </button>
-          </div>
-        )}
-        {mode === "list" && totalItems > 0 && (
-          <div className="menu-progress" role="status">
-            <span className="menu-progress-bar" aria-hidden="true">
-              <span style={{ width: `${(answeredItems / totalItems) * 100}%` }} />
-            </span>
-            <span className="menu-progress-text">
-              {answeredItems}/{totalItems} answered
-            </span>
-          </div>
-        )}
-        {mode === "list" && totalItems > 0 && !reordering && (
-          <button
-            type="button"
-            className={unansweredOnly ? "menu-filter-unanswered active" : "menu-filter-unanswered"}
-            aria-pressed={unansweredOnly}
-            disabled={answeredItems === 0 && !unansweredOnly}
-            onClick={toggleUnansweredOnly}
-          >
-            Unanswered only
-          </button>
-        )}
-        <div className="menu-toolbar-actions">
-          {onUndo && (
-            <button
-              type="button"
-              className="menu-undo"
-              disabled={!canUndo}
-              onClick={handleUndo}
-              title="Undo (u / Ctrl+Z)"
-            >
-              Undo
-            </button>
-          )}
-          {onRedo && (
-            <button
-              type="button"
-              className="menu-redo"
-              disabled={!canRedo}
-              onClick={handleRedo}
-              title="Redo (Ctrl+Y)"
-            >
-              Redo
-            </button>
-          )}
-          {mode === "list" && (
-            <button
-              type="button"
-              className={reordering ? "menu-reorder active" : "menu-reorder"}
-              aria-pressed={reordering}
-              onClick={() => {
-                setReordering((on) => !on);
-                if (!reordering) track("reorder_mode_opened");
-              }}
-              title="Move items and groups up or down (or Shift+J / Shift+K)"
-            >
-              {reordering ? "✓ Done reordering" : "↕ Reorder"}
-            </button>
-          )}
-          {mode === "list" && (
-            <button
-              type="button"
-              className="keyboard-help-button"
-              onClick={() => openHelp()}
-              aria-keyshortcuts="?"
-            >
-              Keys <kbd>?</kbd>
-            </button>
-          )}
-          {/* In one-at-a-time mode, Compare waits on the last step. */}
-          {mode === "list" && (
-            <Link
-              to={`/compare?encoded=${encodeURIComponent(menuEncoded)}`}
-              className="button menu-compare"
-            >
-              Compare
-            </Link>
-          )}
-          <button
-            type="button"
-            className="button-primary menu-share"
-            onClick={() => {
-              track("share_dialog_opened");
-              setShareOpen(true);
-            }}
-            aria-haspopup="dialog"
-          >
-            Share
-          </button>
-        </div>
-      </div>
+      <MenuToolbar
+        groupCount={groupNames.length}
+        hasTemplates={!!onUseTemplate}
+        onBrowseTemplates={() => {
+          setDeletedGroupNotice(null);
+          setEditorStarted(false);
+        }}
+        mode={mode}
+        onChooseMode={(next) => chooseMode(next)}
+        totalItems={totalItems}
+        answeredItems={answeredItems}
+        reordering={reordering}
+        onToggleReordering={() => {
+          setReordering((on) => !on);
+          if (!reordering) track("reorder_mode_opened");
+        }}
+        unansweredOnly={unansweredOnly}
+        onToggleUnansweredOnly={toggleUnansweredOnly}
+        onUndo={onUndo ? handleUndo : undefined}
+        onRedo={onRedo ? handleRedo : undefined}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onOpenHelp={openHelp}
+        menuEncoded={menuEncoded}
+        onOpenShare={() => {
+          track("share_dialog_opened");
+          setShareOpen(true);
+        }}
+      />
       {shareOpen && (
         <ShareDialog
           title={title}
@@ -861,187 +326,187 @@ export const MenuPage = ({
         />
       )}
       {mode === "list" && (
-      <>
-      {unansweredOnly && !reordering && !hasVisibleUnansweredGroups && (
-        <div className="menu-notice" role="status">
-          <span>Every item is answered!</span>
-          <button type="button" onClick={toggleUnansweredOnly}>
-            Show all items
-          </button>
-        </div>
-      )}
-      <div className="menu-page" ref={pageRef} onKeyDown={onKeyDown}>
-        {/*
-          The trailing "new group" and "new item" rows are rendered in the same keyed
-          lists as the existing rows. When one of them receives text it becomes a real
-          group/item with the same key, so React keeps the same input element and the
-          user keeps typing into it, with no focus hand-off that fast typing can outrun.
-        */}
-        {[...groupNames, null].map((group, groupIndex) => {
-          const inputId = `menu-group-input-${groupIndex}`;
-          if (group === null) {
-            if (reordering || unansweredOnly) return null;
-            return (
-              <MenuGroup
-                key={groupIndex}
-                headerProps={{
-                  tabIndex: -1,
-                  "data-row-key": "new-group",
-                  "data-row-kind": "new-group",
-                }}
-                title={
-                  <GroupTitle
-                    id={inputId}
-                    value=""
-                    isNew
-                    takenNames={groupNames}
-                    onCommit={(newGroup) => handleEdit({ kind: "group", newGroup })}
-                  />
-                }
-              >
-                Enter a new group title to add a new group.
-              </MenuGroup>
-            );
-          }
-          const items = menu[group];
-          const pendingId = pendingItemIdFor(group);
-          const rows = [
-            ...items.map((item, itemIndex) => ({
-              key: item.id || `index-${itemIndex}`,
-              item,
-              itemIndex,
-            })),
-            { key: pendingId, item: null, itemIndex: items.length },
-          ];
-          const visibleRows = rows.filter(({ item, key }) => {
-            if (reordering) return item !== null;
-            if (unansweredOnly) return item === null || !item.value || keptVisibleIds.has(key);
-            return true;
-          });
-          if (unansweredOnly && !reordering && groupNames.length > 1 && visibleRows.every((r) => r.item === null)) {
-            return null;
-          }
-          return (
-            <MenuGroup
-              key={groupIndex}
-              headerProps={{
-                tabIndex: -1,
-                "data-row-key": `group-${groupIndex}`,
-                "data-row-kind": "group",
-                "data-group-index": groupIndex,
-              }}
-              title={
-                <GroupTitle
-                  id={inputId}
-                  value={group}
-                  takenNames={groupNames.filter((name) => name !== group)}
-                  onCommit={(newGroup) =>
-                    handleEdit({ kind: "group", oldGroup: group, newGroup })
-                  }
-                />
-              }
-              onDelete={() => deleteGroup(group)}
-              deleteAriaLabel={`Delete group: ${group}`}
-              move={
-                reordering
-                  ? {
-                      up: groupIndex > 0 ? () => moveGroup(group, groupIndex, -1) : undefined,
-                      down: groupIndex < groupNames.length - 1 ? () => moveGroup(group, groupIndex, 1) : undefined,
-                    }
-                  : undefined
-              }
-              moveName={`group "${group}"`}
-            >
-              {visibleRows.map(({ key, item, itemIndex }) => (
-                <Fragment key={key}>
-                  {item === null && <div className="menu-divider" />}
-                  <MenuItem
-                    rowProps={{
+        <>
+          {unansweredOnly && !reordering && !hasVisibleUnansweredGroups && (
+            <div className="menu-notice" role="status">
+              <span>Every item is answered!</span>
+              <button type="button" onClick={toggleUnansweredOnly}>
+                Show all items
+              </button>
+            </div>
+          )}
+          <div className="menu-page" ref={pageRef} onKeyDown={onKeyDown}>
+            {/*
+              The trailing "new group" and "new item" rows are rendered in the same keyed
+              lists as the existing rows. When one of them receives text it becomes a real
+              group/item with the same key, so React keeps the same input element and the
+              user keeps typing into it, with no focus hand-off that fast typing can outrun.
+            */}
+            {[...groupNames, null].map((group, groupIndex) => {
+              const inputId = `menu-group-input-${groupIndex}`;
+              if (group === null) {
+                if (reordering || unansweredOnly) return null;
+                return (
+                  <MenuGroup
+                    key={groupIndex}
+                    headerProps={{
                       tabIndex: -1,
-                      "data-row-key": key,
-                      "data-row-kind": item ? "item" : "new-item",
-                      "data-group-index": groupIndex,
-                      "data-item-index": itemIndex,
+                      "data-row-key": "new-group",
+                      "data-row-kind": "new-group",
                     }}
-                    id={item ? `menu-item-input-${groupIndex}-${key}` : undefined}
-                    item={item ? item.item : ""}
-                    value={item ? item.value : undefined}
-                    note={item ? item.note : undefined}
-                    onMakeGroup={
-                      item
-                        ? () => {
-                            focusAfterRender.current = {
-                              rowKey: `group-${groupIndex + 1}`,
-                              mode: "row",
-                            };
-                            handleEdit({ kind: "item-to-group", group, itemIndex });
-                          }
-                        : undefined
+                    title={
+                      <GroupTitle
+                        id={inputId}
+                        value=""
+                        isNew
+                        takenNames={groupNames}
+                        onCommit={(newGroup) => handleEdit({ kind: "group", newGroup })}
+                      />
                     }
-                    makeGroupBlockedReason={item ? makeGroupBlockedReason(item.item) : undefined}
-                    move={
-                      reordering && item
-                        ? {
-                            up: itemIndex > 0 ? () => moveItem(group, itemIndex, key, -1) : undefined,
-                            down: itemIndex < items.length - 1 ? () => moveItem(group, itemIndex, key, 1) : undefined,
-                          }
-                        : undefined
-                    }
-                    onChange={(value) => {
-                      if (item) {
-                        retainIfFiltered(key, value.value);
-                        handleEdit({ kind: "item", group, itemIndex, value });
-                        return;
-                      }
-                      // Adding: the new item takes this row's key as its id.
-                      delete pendingItemIds.current[group];
-                      handleEdit({
-                        kind: "item",
-                        group,
-                        itemIndex,
-                        value: { ...value, id: pendingId },
-                      });
-                    }}
-                    onDelete={
-                      item
-                        ? () => handleEdit({ kind: "item", group, itemIndex })
-                        : undefined
-                    }
-                  />
-                </Fragment>
-              ))}
-            </MenuGroup>
-          );
-        })}
-      </div>
-      <div className="group-adder">
-        <label>
-          <span>Add a ready-made group</span>
-          <select
-            value=""
-            onChange={(e) => {
-              const group = GROUP_TEMPLATES.find((g) => g.name === e.target.value);
-              if (group) {
-                handleEdit({ kind: "insert-group", group: group.name, items: group.items });
+                  >
+                    Enter a new group title to add a new group.
+                  </MenuGroup>
+                );
               }
-            }}
-          >
-            <option value="">Choose a group…</option>
-            {GROUP_TEMPLATES.map((group) => (
-              <option key={group.name} value={group.name}>
-                {group.name}
-                {groupNames.includes(group.name) ? " (add missing items)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {groupNames.length > 0 && (
-        <Suspense fallback={null}>
-          <MenuInsights menu={menu} />
-        </Suspense>
-      )}
-      </>
+              const items = menu[group];
+              const pendingId = pendingItemIdFor(group);
+              const rows = [
+                ...items.map((item, itemIndex) => ({
+                  key: item.id || `index-${itemIndex}`,
+                  item,
+                  itemIndex,
+                })),
+                { key: pendingId, item: null, itemIndex: items.length },
+              ];
+              const visibleRows = rows.filter(({ item, key }) => {
+                if (reordering) return item !== null;
+                if (unansweredOnly) return item === null || !item.value || keptVisibleIds.has(key);
+                return true;
+              });
+              if (unansweredOnly && !reordering && groupNames.length > 1 && visibleRows.every((r) => r.item === null)) {
+                return null;
+              }
+              return (
+                <MenuGroup
+                  key={groupIndex}
+                  headerProps={{
+                    tabIndex: -1,
+                    "data-row-key": `group-${groupIndex}`,
+                    "data-row-kind": "group",
+                    "data-group-index": groupIndex,
+                  }}
+                  title={
+                    <GroupTitle
+                      id={inputId}
+                      value={group}
+                      takenNames={groupNames.filter((name) => name !== group)}
+                      onCommit={(newGroup) =>
+                        handleEdit({ kind: "group", oldGroup: group, newGroup })
+                      }
+                    />
+                  }
+                  onDelete={() => deleteGroup(group)}
+                  deleteAriaLabel={`Delete group: ${group}`}
+                  move={
+                    reordering
+                      ? {
+                          up: groupIndex > 0 ? () => moveGroup(group, groupIndex, -1) : undefined,
+                          down: groupIndex < groupNames.length - 1 ? () => moveGroup(group, groupIndex, 1) : undefined,
+                        }
+                      : undefined
+                  }
+                  moveName={`group "${group}"`}
+                >
+                  {visibleRows.map(({ key, item, itemIndex }) => (
+                    <Fragment key={key}>
+                      {item === null && <div className="menu-divider" />}
+                      <MenuItem
+                        rowProps={{
+                          tabIndex: -1,
+                          "data-row-key": key,
+                          "data-row-kind": item ? "item" : "new-item",
+                          "data-group-index": groupIndex,
+                          "data-item-index": itemIndex,
+                        }}
+                        id={item ? `menu-item-input-${groupIndex}-${key}` : undefined}
+                        item={item ? item.item : ""}
+                        value={item ? item.value : undefined}
+                        note={item ? item.note : undefined}
+                        onMakeGroup={
+                          item
+                            ? () => {
+                                focusAfterRender.current = {
+                                  rowKey: `group-${groupIndex + 1}`,
+                                  mode: "row",
+                                };
+                                handleEdit({ kind: "item-to-group", group, itemIndex });
+                              }
+                            : undefined
+                        }
+                        makeGroupBlockedReason={item ? makeGroupBlockedReason(item.item) : undefined}
+                        move={
+                          reordering && item
+                            ? {
+                                up: itemIndex > 0 ? () => moveItem(group, itemIndex, key, -1) : undefined,
+                                down: itemIndex < items.length - 1 ? () => moveItem(group, itemIndex, key, 1) : undefined,
+                              }
+                            : undefined
+                        }
+                        onChange={(value) => {
+                          if (item) {
+                            retainIfFiltered(key, value.value);
+                            handleEdit({ kind: "item", group, itemIndex, value });
+                            return;
+                          }
+                          // Adding: the new item takes this row's key as its id.
+                          delete pendingItemIds.current[group];
+                          handleEdit({
+                            kind: "item",
+                            group,
+                            itemIndex,
+                            value: { ...value, id: pendingId },
+                          });
+                        }}
+                        onDelete={
+                          item
+                            ? () => handleEdit({ kind: "item", group, itemIndex })
+                            : undefined
+                        }
+                      />
+                    </Fragment>
+                  ))}
+                </MenuGroup>
+              );
+            })}
+          </div>
+          <div className="group-adder">
+            <label>
+              <span>Add a ready-made group</span>
+              <select
+                value=""
+                onChange={(e) => {
+                  const group = GROUP_TEMPLATES.find((g) => g.name === e.target.value);
+                  if (group) {
+                    handleEdit({ kind: "insert-group", group: group.name, items: group.items });
+                  }
+                }}
+              >
+                <option value="">Choose a group…</option>
+                {GROUP_TEMPLATES.map((group) => (
+                  <option key={group.name} value={group.name}>
+                    {group.name}
+                    {groupNames.includes(group.name) ? " (add missing items)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {groupNames.length > 0 && (
+            <Suspense fallback={null}>
+              <MenuInsights menu={menu} />
+            </Suspense>
+          )}
+        </>
       )}
       {deletedGroupNotice !== null && onUndo && (
         <div className="menu-undo-toast" role="status" aria-live="polite">

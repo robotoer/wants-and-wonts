@@ -56,4 +56,27 @@ describe("useCopyFeedback", () => {
     unmount();
     expect(() => vi.advanceTimersByTime(2000)).not.toThrow();
   });
+
+  it("does not start a feedback timer when a deferred copy resolves after unmount", async () => {
+    vi.useFakeTimers();
+    let resolveCopy!: () => void;
+    setPlatform({
+      copyText: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveCopy = resolve;
+          })
+      ),
+    });
+
+    const { result, unmount } = renderHook(() => useCopyFeedback(1500));
+    const pending = result.current.copyText("hello");
+    unmount();
+
+    await act(async () => {
+      resolveCopy();
+      expect(await pending).toBe(true);
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

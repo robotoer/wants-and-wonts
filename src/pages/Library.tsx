@@ -7,7 +7,7 @@ import "./Library.css";
 import { MenuTile } from "../components/MenuTile";
 import { RelationshipMenuDocument } from "../model/menu";
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LibrarySort,
   matchesSearch,
@@ -20,11 +20,14 @@ import { RandomAvatar } from "react-random-avatars";
 import { openedFromState, track, trackOnce } from "../analytics";
 import { exportMenus } from "../import-export/export-menus";
 import {
+  importMenuFile,
   importSummary,
   isUnsupportedExternalMenuUrl,
   readChosenImportFile,
   TextImport,
 } from "../import-export/import-menus";
+import { encodeMenuSlug } from "../links/compare-slug";
+import { useStorage } from "../providers/Storage";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { ConversationList } from "../components/ConversationList";
 import { useSync } from "../sync/context";
@@ -429,5 +432,32 @@ export const LibraryPage = ({
       </div>
       <ConversationList />
     </div>
+  );
+};
+
+/** The `/library` route connected to browser storage. */
+export const LibraryRoute = () => {
+  const { documents: documentsMap, deleteDocument, storage } = useStorage();
+  const documents = useMemo(
+    () =>
+      Object.values(documentsMap).map((doc) => ({
+        ...doc,
+        link: encodeMenuSlug(doc.title, doc.encoded, doc.person),
+      })),
+    [documentsMap]
+  );
+  // SV-14, SV-16: Import menus saves through storage, which shows the new menus straight away.
+  const onImport = useCallback((text: string) => importMenuFile(storage, text, ""), [storage]);
+  const onImportFile = useCallback(
+    (content: string, fileName: string) => importMenuFile(storage, content, fileName),
+    [storage]
+  );
+  return (
+    <LibraryPage
+      menus={documents}
+      onDelete={deleteDocument}
+      onImport={onImport}
+      onImportFile={onImportFile}
+    />
   );
 };
