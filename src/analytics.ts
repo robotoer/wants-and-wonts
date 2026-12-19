@@ -79,7 +79,7 @@ export type LandingButton =
   | "talk_chip";
 
 /** Where a link on a guide page goes (src/guide-page.ts): never the link itself. */
-export type GuideLinkKind = "template" | "blank_menu" | "compare" | "guide" | "home" | "other";
+export type GuideLinkKind = "template" | "blank_menu" | "compare" | "guide" | "pdf" | "home" | "other";
 
 /** Kinds of change people make to a menu's structure (not answers). */
 export type MenuEditKind =

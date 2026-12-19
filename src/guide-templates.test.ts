@@ -1,5 +1,6 @@
 import { ANSWER_CHOICES } from "./menu/answer-choices";
 import { MENU_TEMPLATES } from "./menu/templates";
+import { PRINT_SHEETS, pdfPath, printSheetHtml, sheetFingerprint, SITE } from "./print-sheets";
 
 /**
  * Guide pages that show a template's items word for word. Each names its template
@@ -16,8 +17,12 @@ const parse = (file: string): Document => {
   return new DOMParser().parseFromString(pages[file], "text/html");
 };
 
-/** An element's text as the template would write it: the pages use ’, the templates '. */
-const text = (element: Element) => (element.textContent ?? "").replace(/\s+/g, " ").trim().replaceAll("’", "'");
+/** An element's text as the template would write it: the pages use ‘ and ’, the templates '. */
+const text = (element: Element) =>
+  (element.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[‘’]/g, "'");
 
 /** The template a page names, as groups of items in order. */
 const templateGroups = (id: string | null) => {
@@ -26,9 +31,8 @@ const templateGroups = (id: string | null) => {
   return Object.entries(template!.groups).map(([name, items]) => ({ name, items }));
 };
 
-describe("the printable relationship menu", () => {
-  const doc = parse("../printable-relationship-menu/index.html");
-  const sheet = doc.querySelector(".print-sheet[data-template]")!;
+/** What every sheet to print must do, on the printable menu page and in each PDF. */
+const describeSheet = (sheet: Element) => {
   const id = sheet?.getAttribute("data-template") ?? null;
   const tables = () => Array.from(sheet.querySelectorAll("table"));
 
@@ -67,6 +71,14 @@ describe("the printable relationship menu", () => {
     }));
     expect(key).toEqual(ANSWER_CHOICES.map(({ label, meaning }) => ({ label, meaning })));
   });
+};
+
+describe("the printable relationship menu", () => {
+  const doc = parse("../printable-relationship-menu/index.html");
+  const sheet = doc.querySelector(".print-sheet[data-template]")!;
+  const id = sheet?.getAttribute("data-template") ?? null;
+
+  describeSheet(sheet);
 
   it("opens the same template online, and no other", () => {
     const links = Array.from(doc.querySelectorAll('a[href^="/menu"]'), (a) => a.getAttribute("href"));
@@ -90,5 +102,47 @@ describe("the friendship menu guide", () => {
 
   it("starts that template", () => {
     expect(doc.querySelector(".resource-hero .button-primary")?.getAttribute("href")).toBe(`/menu?template=${id}`);
+  });
+});
+
+// Every guide page, raw, to check which ones link to each PDF.
+const guidePages = import.meta.glob("../*/index.html", { query: "?raw", import: "default", eager: true }) as Record<
+  string,
+  string
+>;
+const sitemap = import.meta.glob("../public/sitemap.xml", { query: "?raw", import: "default", eager: true }) as Record<
+  string,
+  string
+>;
+// The PDFs as text: the binary parts don't survive, but the plain metadata does.
+const pdfs = import.meta.glob("../public/pdf/*.pdf", { query: "?raw", import: "default", eager: true }) as Record<
+  string,
+  string
+>;
+
+describe.each(PRINT_SHEETS)("NV-5: the PDF $file", (printSheet) => {
+  const doc = new DOMParser().parseFromString(printSheetHtml(printSheet), "text/html");
+  const sheet = doc.querySelector(".print-sheet")!;
+
+  it("is the sheet for its template", () => {
+    expect(sheet.getAttribute("data-template")).toBe(printSheet.template);
+  });
+
+  describeSheet(sheet);
+
+  it("points back to its guide page, which offers it", () => {
+    expect(sheet.querySelector(".print-source a")?.getAttribute("href")).toBe(`${SITE}${printSheet.guide}`);
+    expect(guidePages[`..${printSheet.guide}index.html`]).toContain(`href="${pdfPath(printSheet)}"`);
+  });
+
+  it("is in the sitemap", () => {
+    expect(Object.values(sitemap)[0]).toContain(`<loc>${SITE}${pdfPath(printSheet)}</loc>`);
+  });
+
+  // `yarn pdfs` stores the sheet's fingerprint in each PDF it prints, as plain text.
+  it("is up to date: run `yarn pdfs` after changing the sheet or its template", () => {
+    const pdf = pdfs[`../public${pdfPath(printSheet)}`];
+    expect(pdf, `missing public${pdfPath(printSheet)}: run yarn pdfs`).toBeDefined();
+    expect(pdf.match(/\/WantsAndWontsSheet \(([0-9a-f]+)\)/)?.[1]).toBe(sheetFingerprint(printSheet));
   });
 });

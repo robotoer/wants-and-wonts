@@ -398,6 +398,7 @@ flowchart LR
 | NV-2 | Opening `/menu` from a link, the navbar or Back/Forward starts a fresh editor for that address. | Test |
 | NV-3 | An empty editor leads with the template picker ("Pick a starting point", highlighting the popular starter) with a secondary "Blank menu" option that opens the blank editor cleanly. | Test (`Menu.test.tsx`, e2e) |
 | NV-4 | **Support page** (`/support`): everything in the app stays free; supporting is optional and never gates a feature. It's linked from the navbar, quietly after a link is shared, under comparison results, and on the landing page. Until checkout exists, choosing an amount says plainly that nothing was charged. | Test (unit + e2e) |
+| NV-5 | **Printable PDFs** (`src/print-sheets.ts`): each PDF in `public/pdf/` lists exactly its template's items, in its groups and order, with a box for each of the five answers, room for notes and rows for your own items. Its guide page links to it, it points back to that page, and it's in the sitemap. `yarn pdfs` prints them, and a test fails when a PDF no longer matches its sheet or template. | Test (`guide-templates.test.ts`, e2e `worksheets.spec.ts`) |
 
 The old address (relationship-menu.vercel.app) serves only a hand-off page, and `/import` receives the menus it brings: see [sync.md §12](sync.md#12-hosting-domain-and-name), rules HO-1…HO-10.
 
